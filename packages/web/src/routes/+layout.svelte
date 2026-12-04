@@ -1,26 +1,23 @@
-<!-- marco de la app: fuentes, tokens y la barra inferior (salvo en entrada, marcador y formulario de partido) -->
+<!-- marco de la app: fuentes, tokens y la barra inferior en todas las pantallas salvo la de entrada. cada pantalla
+     pone su cabecera (AppBar) y su cuerpo (.page) -->
 <script lang="ts">
   import '@fontsource-variable/dm-sans';
   import '@fontsource-variable/open-sans';
   import '../app.css';
-  import { page } from '$app/state';
   import TabBar from '$lib/components/TabBar.svelte';
   import { getLocale } from '$lib/paraglide/runtime';
 
   let { data, children } = $props();
-
-  const CHROMELESS = ['/login', '/scorer', '/matches/new'];
-  const tabs = $derived(data.me !== null && !CHROMELESS.some((p) => page.url.pathname.startsWith(p)));
 
   $effect(() => {
     document.documentElement.lang = getLocale();
   });
 </script>
 
-<div class="shell" class:tabs>
+<div class="shell" class:tabs={data.me !== null}>
   {@render children()}
 </div>
-{#if tabs && data.me}
+{#if data.me}
   <TabBar meId={data.me.id} />
 {/if}
 

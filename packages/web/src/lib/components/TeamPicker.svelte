@@ -10,8 +10,7 @@
     players = $bindable(),
     format,
     slots = $bindable(),
-    dark = false,
-  }: { players: PlayerDto[]; format: Format; slots: Slots; dark?: boolean } = $props();
+  }: { players: PlayerDto[]; format: Format; slots: Slots } = $props();
 
   // null: el primer hueco libre (o el primero, si están todos)
   let active = $state<number | null>(null);
@@ -48,7 +47,7 @@
   }
 </script>
 
-<div class="picker" class:dark>
+<div class="picker">
   <div class="teams">
     {#each teams as keys, t (t)}
       <div class="team">
@@ -104,24 +103,14 @@
 
 <style>
   .picker {
-    --surface: var(--paper);
-    --well: var(--mist);
-    --text: var(--ink);
-    --text-soft: var(--ink-soft);
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
-  .dark {
-    --surface: var(--navy);
-    --well: var(--navy-raised);
-    --text: var(--paper);
-    --text-soft: var(--on-dark-soft);
-  }
   .label {
     font-size: 12px;
     font-weight: 700;
-    color: var(--text-soft);
+    color: var(--ink-soft);
   }
   .teams {
     display: grid;
@@ -131,7 +120,7 @@
   .team {
     padding: 10px;
     border-radius: var(--radius-m);
-    background: var(--surface);
+    background: var(--paper);
     box-shadow: var(--shadow-card);
     display: flex;
     flex-direction: column;
@@ -141,8 +130,8 @@
     height: var(--touch);
     border: 0;
     border-radius: var(--radius-s);
-    background: var(--well);
-    color: var(--text);
+    background: var(--mist);
+    color: var(--ink);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -184,8 +173,8 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    background: var(--surface);
-    color: var(--text);
+    background: var(--paper);
+    color: var(--ink);
     font-size: 13px;
     font-weight: 600;
     box-shadow: var(--shadow-card);
@@ -198,13 +187,10 @@
     padding: 0 12px;
     color: var(--green-ink);
   }
-  .dark .chip.add {
-    color: var(--green);
-  }
   .add-form {
     padding: 12px;
     border-radius: var(--radius-m);
-    background: var(--surface);
+    background: var(--paper);
     box-shadow: var(--shadow-card);
     display: flex;
     flex-direction: column;
@@ -220,22 +206,19 @@
     border: 0;
     border-radius: var(--radius-s);
     padding: 0 12px;
-    background: var(--well);
-    color: var(--text);
+    background: var(--mist);
+    color: var(--ink);
   }
   .hint {
     margin: 0;
     font-size: 12px;
-    color: var(--text-soft);
+    color: var(--ink-soft);
   }
   .error {
     margin: 0;
     font-size: 12px;
     font-weight: 600;
     color: var(--red-ink);
-  }
-  .dark .error {
-    color: var(--red-soft);
   }
   .add-actions {
     display: flex;
@@ -252,7 +235,7 @@
   }
   .ghost {
     background: transparent;
-    color: var(--text);
+    color: var(--ink);
   }
   .primary {
     background: var(--green);

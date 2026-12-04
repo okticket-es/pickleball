@@ -1,75 +1,62 @@
-<!-- clasificación de la temporada: podio, el resto por elo con su cambio de la semana y el botón de registrar -->
+<!-- clasificación de la temporada (pestaña): podio, el resto por elo con su cambio de la semana y registrar partido -->
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { page } from '$app/state';
   import { FORMAT, type Format, type StandingRow } from '@pickleball/contracts';
+  import AppBar from '$lib/components/AppBar.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
   import Delta from '$lib/components/Delta.svelte';
+  import Fab from '$lib/components/Fab.svelte';
   import Icon from '$lib/components/Icon.svelte';
+  import SeasonPicker from '$lib/components/SeasonPicker.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
-  import { dayMonth, seasonEnd, seasonLabel, winRate } from '$lib/format';
+  import { dayMonth, seasonEnd, winRate } from '$lib/format';
+  import { setSearchParams } from '$lib/url-params';
   import * as m from '$lib/paraglide/messages';
 
   let { data } = $props();
 
+  // el primero en medio, más alto; segundo a la izquierda y tercero a la derecha
   const PODIUM_ORDER = [1, 0, 2];
   const PODIUM_LOOK = [
-    { size: 64, block: 82, first: true },
-    { size: 52, block: 58, first: false },
-    { size: 52, block: 42, first: false },
+    { size: 60, block: 72, first: true },
+    { size: 48, block: 52, first: false },
+    { size: 48, block: 38, first: false },
   ];
 
   const standings = $derived(data.standings);
   const current = $derived(data.seasons.find((s) => s.key === standings.season)?.current ?? false);
   const podium = $derived(
-    PODIUM_ORDER.map((i) => ({ row: standings.rows[i], look: PODIUM_LOOK[i]! })).filter(
-      (p): p is { row: StandingRow; look: (typeof PODIUM_LOOK)[number] } => p.row !== undefined,
-    ),
+    PODIUM_ORDER.flatMap((i) => {
+      const row: StandingRow | undefined = standings.rows[i];
+      return row ? [{ row, look: PODIUM_LOOK[i]! }] : [];
+    }),
   );
   const rest = $derived(standings.rows.slice(PODIUM_LOOK.length));
-
-  function navigate(changes: Record<string, string>) {
-    const url = new URL(page.url);
-    Object.entries(changes).forEach(([k, v]) => url.searchParams.set(k, v));
-    goto(url, { replaceState: true, keepFocus: true, noScroll: true });
-  }
+  const profileHref = (id: number) => `/players/${id}?season=${standings.season}&format=${standings.format}`;
 </script>
 
-<svelte:head><title>{m.standings_title()} · {m.app_name()}</title></svelte:head>
+<svelte:head><title>{m.nav_standings()} · {m.app_name()}</title></svelte:head>
 
-<header>
-  <div class="bar">
-    <div class="brand">
-      <img src="/logo-on-dark.svg" alt="Okticket" />
-      <span class="divider"></span>
-      <span class="name">{m.app_name()}</span>
-    </div>
-    <label class="season">
-      <span class="visually-hidden">{m.season_picker()}</span>
-      <select value={standings.season} onchange={(e) => navigate({ season: e.currentTarget.value })}>
-        {#each data.seasons as season (season.key)}
-          <option value={season.key}>{seasonLabel(season.key)}</option>
-        {/each}
-      </select>
-      <Icon name="chevron" size={14} stroke={2.4} />
-    </label>
-  </div>
+<AppBar title={m.nav_standings()}>
+  {#snippet actions()}<SeasonPicker seasons={data.seasons} value={standings.season} />{/snippet}
+</AppBar>
+
+<main class="page">
   <Segmented
-    dark
     label={m.format_label()}
     value={standings.format}
-    onchange={(format: Format) => navigate({ format })}
+    onchange={(format: Format) => setSearchParams({ format })}
     options={[
       { value: FORMAT.doubles, label: m.format_doubles() },
       { value: FORMAT.singles, label: m.format_singles() },
     ]}
   />
+
   {#if podium.length}
-    <ol class="podium">
+    <ol class="podium card-navy">
       {#each podium as { row, look } (row.player.id)}
         <li>
-          <a href="/players/{row.player.id}?season={standings.season}&format={standings.format}">
-            {#if look.first}<span class="crown"><Icon name="crown" size={22} /></span>{/if}
+          <a href={profileHref(row.player.id)}>
+            {#if look.first}<span class="crown"><Icon name="crown" size={20} /></span>{/if}
             <Avatar player={row.player} size={look.size} ring={look.first ? 'var(--green)' : 'var(--violet)'} />
             <span class="podium-name">{row.player.shortName}</span>
             <span class="num podium-elo">{row.rating}</span>
@@ -79,17 +66,12 @@
       {/each}
     </ol>
   {/if}
-</header>
 
-<section>
-  <div class="heading">
-    <h1>{m.standings_title()}</h1>
-    <span class="meta">
-      {current
-        ? m.standings_meta({ date: dayMonth(seasonEnd(standings.season)), count: standings.matchCount })
-        : m.standings_meta_closed({ count: standings.matchCount })}
-    </span>
-  </div>
+  <p class="meta">
+    {current
+      ? m.standings_meta({ date: dayMonth(seasonEnd(standings.season)), count: standings.matchCount })
+      : m.standings_meta_closed({ count: standings.matchCount })}
+  </p>
 
   {#if standings.rows.length === 0}
     <div class="empty card">
@@ -100,11 +82,7 @@
     <ol class="rows">
       {#each rest as row (row.player.id)}
         <li>
-          <a
-            class="row card"
-            class:me={row.player.id === data.me?.id}
-            href="/players/{row.player.id}?season={standings.season}&format={standings.format}"
-          >
+          <a class="row card" class:me={row.player.id === data.me?.id} href={profileHref(row.player.id)}>
             <span class="rank num">{row.rank}</span>
             <Avatar player={row.player} />
             <span class="who">
@@ -120,75 +98,20 @@
       {/each}
     </ol>
   {/if}
-</section>
+</main>
 
-<a href="/matches/new" class="fab">
-  <Icon name="plus" size={20} stroke={2.6} />
-  {m.log_match()}
-</a>
+<Fab />
 
 <style>
-  header {
-    padding: var(--safe-top) var(--gutter) 20px;
-    background: var(--navy);
-    color: var(--paper);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .bar {
-    height: 60px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .brand img {
-    height: 24px;
-  }
-  .divider {
-    width: 1px;
-    height: 20px;
-    background: var(--violet);
-  }
-  .name {
-    font-family: var(--font-title);
-    font-weight: 700;
-    font-size: 18px;
-  }
-  .season {
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
-  .season select {
-    appearance: none;
-    height: 36px;
-    padding: 0 32px 0 14px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--navy-raised);
-    color: var(--paper);
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .season :global(svg) {
-    position: absolute;
-    right: 12px;
-    pointer-events: none;
-  }
   .podium {
     list-style: none;
-    margin: 22px 0 0;
-    padding: 0;
+    margin: 0;
+    padding: 16px 12px 0;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
     align-items: end;
+    overflow: hidden;
   }
   .podium a {
     display: flex;
@@ -205,7 +128,7 @@
     white-space: nowrap;
   }
   .podium-elo {
-    font-size: 20px;
+    font-size: 19px;
   }
   .block {
     width: 100%;
@@ -213,33 +136,21 @@
     place-items: center;
     border-radius: 12px 12px 0 0;
     background: var(--navy-raised);
-    font-size: 22px;
+    font-size: 20px;
   }
   .block.first {
     background: var(--green);
     color: var(--ink);
   }
-  section {
-    padding: 14px 12px 0;
-  }
-  .heading {
-    padding: 0 4px;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .heading h1 {
-    font-size: 20px;
-  }
   .meta {
+    margin: 0;
+    padding: 0 4px;
     font-size: 12px;
     color: var(--ink-soft);
-    text-align: right;
   }
   .rows {
     list-style: none;
-    margin: 10px 0 0;
+    margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
@@ -284,7 +195,6 @@
     font-size: 17px;
   }
   .empty {
-    margin-top: 10px;
     padding: 24px 16px;
     text-align: center;
   }
@@ -295,21 +205,5 @@
   .empty a {
     font-weight: 700;
     color: var(--green-ink);
-  }
-  .fab {
-    position: fixed;
-    right: max(var(--gutter), calc((100vw - var(--page-max)) / 2 + var(--gutter)));
-    bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 16px);
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 52px;
-    padding: 0 20px;
-    border-radius: var(--radius-pill);
-    background: var(--green);
-    color: var(--ink);
-    font-weight: 700;
-    box-shadow: var(--shadow-float);
   }
 </style>

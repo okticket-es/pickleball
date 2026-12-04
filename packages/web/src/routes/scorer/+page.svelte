@@ -1,4 +1,4 @@
-<!-- marcador en vivo para la pista: preparación (modalidad, puntuación, jugadores, quién saca) y partido rally a rally,
+<!-- marcador en vivo (pestaña): preparación (modalidad, puntuación, jugadores, quién saca) y partido rally a rally,
      con el canto, quién saca y quién recibe, deshacer y, al acabar, el formulario de partido relleno. la lógica es la
      de @pickleball/contracts (rally.ts); aquí solo se guarda el estado y su historial -->
 <script lang="ts">
@@ -17,7 +17,7 @@
     type Scoring,
     type Side,
   } from '@pickleball/contracts';
-  import Icon from '$lib/components/Icon.svelte';
+  import AppBar from '$lib/components/AppBar.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import TeamPicker from '$lib/components/TeamPicker.svelte';
   import { firstNames, formatLabel } from '$lib/format';
@@ -129,53 +129,43 @@
 
 <svelte:head><title>{m.scorer_title()} · {m.app_name()}</title></svelte:head>
 
-<main>
-  <header>
-    <a href="/" aria-label={m.exit_scorer()} class="icon-button"><Icon name="back" /></a>
-    <div class="title">
-      <h1>{m.scorer_title()}</h1>
-      <span>{m.scorer_rules({ format: formatLabel(game?.s.format ?? format) })}</span>
-    </div>
-    <span class="icon-button" aria-hidden="true"></span>
-  </header>
+<AppBar title={m.nav_scorer()} />
+
+<main class="page">
+  <p class="rules">{m.scorer_rules({ format: formatLabel(game?.s.format ?? format) })}</p>
 
   {#if !game}
-    <section class="setup">
-      <p class="lead">{m.scorer_setup()}</p>
-      <Segmented
-        dark
-        label={m.format_label()}
-        value={format}
-        onchange={(v: Format) => (format = v)}
-        options={[
-          { value: FORMAT.doubles, label: m.format_doubles() },
-          { value: FORMAT.singles, label: m.format_singles() },
-        ]}
-      />
-      <Segmented
-        dark
-        label={m.scoring_label()}
-        value={scoring}
-        onchange={(v: Scoring) => (scoring = v)}
-        options={[
-          { value: SCORING.sideout, label: m.scoring_sideout() },
-          { value: SCORING.rally, label: m.scoring_rally() },
-        ]}
-      />
-      <TeamPicker dark bind:players bind:slots {format} />
-      <span class="label">{m.scorer_first_serve()}</span>
-      <Segmented
-        dark
-        label={m.scorer_first_serve()}
-        value={String(firstServing)}
-        onchange={(v: string) => (firstServing = Number(v) as Side)}
-        options={sideIndexes.map((i) => ({ value: String(i), label: m.team_label({ n: i + 1 }) }))}
-      />
-      <button type="button" class="start" disabled={!ready} onclick={start}>{m.scorer_start()}</button>
-    </section>
+    <p class="lead">{m.scorer_setup()}</p>
+    <Segmented
+      label={m.format_label()}
+      value={format}
+      onchange={(v: Format) => (format = v)}
+      options={[
+        { value: FORMAT.doubles, label: m.format_doubles() },
+        { value: FORMAT.singles, label: m.format_singles() },
+      ]}
+    />
+    <Segmented
+      label={m.scoring_label()}
+      value={scoring}
+      onchange={(v: Scoring) => (scoring = v)}
+      options={[
+        { value: SCORING.sideout, label: m.scoring_sideout() },
+        { value: SCORING.rally, label: m.scoring_rally() },
+      ]}
+    />
+    <TeamPicker bind:players bind:slots {format} />
+    <span class="label">{m.scorer_first_serve()}</span>
+    <Segmented
+      label={m.scorer_first_serve()}
+      value={String(firstServing)}
+      onchange={(v: string) => (firstServing = Number(v) as Side)}
+      options={sideIndexes.map((i) => ({ value: String(i), label: m.team_label({ n: i + 1 }) }))}
+    />
+    <button type="button" class="primary" disabled={!ready} onclick={start}>{m.scorer_start()}</button>
   {:else}
     {#if game.winner === null}
-      <div class="call-card">
+      <div class="call-card card-navy">
         <span class="hint">{game.hint}</span>
         <span class="call num" aria-live="polite">{game.call}</span>
         <span>{m.serving_line({ server: game.server, receiver: game.receiver })}</span>
@@ -208,8 +198,8 @@
       {/each}
     </div>
 
-    <div class="court">
-      <span class="label">{m.court_positions()}</span>
+    <div class="court card-navy">
+      <span class="court-label">{m.court_positions()}</span>
       {#each [game.court.top, game.court.bottom] as row, r (r)}
         {#if r === 1}<span class="net"></span>{/if}
         <div class="court-row">
@@ -224,78 +214,53 @@
     </div>
 
     <div class="controls">
-      <button type="button" onclick={undo} disabled={!snapshot?.history.length}>{m.undo()}</button>
-      <button type="button" onclick={restart}>{m.restart()}</button>
-      <a href={game.saveHref} class="finish">{m.finish()}</a>
+      <button type="button" class="secondary" onclick={undo} disabled={!snapshot?.history.length}>{m.undo()}</button>
+      <button type="button" class="secondary" onclick={restart}>{m.restart()}</button>
+      <a href={game.saveHref} class="primary">{m.finish()}</a>
     </div>
   {/if}
 </main>
 
 <style>
-  main {
-    min-height: 100dvh;
-    padding: var(--safe-top) var(--gutter) calc(var(--safe-bottom) + 16px);
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    background: var(--navy-deep);
-    color: var(--paper);
-  }
-  header {
-    height: 56px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .icon-button {
-    display: grid;
-    place-items: center;
-    width: var(--touch);
-    height: var(--touch);
-    margin-left: -10px;
-  }
-  .title {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  .title h1 {
-    font-size: 17px;
-  }
-  .title span {
-    font-size: 12px;
-    color: var(--on-dark-soft);
-  }
-  .setup {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
+  .rules,
   .lead {
     margin: 0;
-    color: var(--on-dark-soft);
+    font-size: 13px;
+    color: var(--ink-soft);
   }
   .label {
     font-size: 12px;
-    font-weight: 600;
-    color: var(--on-dark-soft);
+    font-weight: 700;
+    color: var(--ink-soft);
   }
-  .start {
+  .primary,
+  .secondary {
     height: 52px;
     border: 0;
     border-radius: var(--radius-pill);
+    font-weight: 700;
+    font-size: 15px;
+    display: grid;
+    place-items: center;
+  }
+  .primary {
     background: var(--green);
     color: var(--ink);
-    font-weight: 700;
-    font-size: 16px;
   }
-  .start:disabled {
-    background: var(--navy-raised);
-    color: var(--on-dark-soft);
+  .primary:disabled {
+    background: var(--line-strong);
+    color: var(--ink-soft);
+  }
+  .secondary {
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: var(--shadow-card);
+  }
+  .secondary:disabled {
+    opacity: 0.5;
   }
   .call-card,
   .over-card {
-    border-radius: var(--radius-l);
     padding: 14px 16px;
     display: flex;
     flex-direction: column;
@@ -304,7 +269,6 @@
     text-align: center;
   }
   .call-card {
-    background: var(--navy);
     font-size: 13px;
   }
   .hint {
@@ -313,19 +277,20 @@
     color: var(--on-dark-soft);
   }
   .call {
-    font-size: 64px;
+    font-size: 60px;
     line-height: 1.05;
     color: var(--green);
     letter-spacing: -0.02em;
   }
   .over-card {
+    border-radius: var(--radius-m);
     background: var(--green);
     color: var(--ink);
     gap: 8px;
   }
   .over-card strong {
     font-family: var(--font-title);
-    font-size: 26px;
+    font-size: 24px;
   }
   .over-card a {
     display: flex;
@@ -343,12 +308,13 @@
     gap: 10px;
   }
   .team {
-    height: 230px;
+    height: 200px;
     border: 0;
-    border-radius: var(--radius-l);
-    background: var(--navy);
-    color: var(--paper);
-    padding: 14px 12px;
+    border-radius: var(--radius-m);
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: var(--shadow-card);
+    padding: 12px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -356,8 +322,7 @@
     touch-action: manipulation;
   }
   .team.serving {
-    background: var(--navy-raised);
-    box-shadow: inset 0 0 0 3px var(--green);
+    box-shadow: inset 0 0 0 3px var(--green-line), var(--shadow-card);
   }
   .team:active:not(:disabled) {
     transform: scale(0.98);
@@ -366,7 +331,7 @@
     height: 24px;
     padding: 0 10px;
     border-radius: var(--radius-pill);
-    background: var(--lavender);
+    background: var(--lavender-soft);
     color: var(--ink);
     font-size: 12px;
     font-weight: 800;
@@ -380,7 +345,7 @@
     visibility: hidden;
   }
   .score {
-    font-size: 96px;
+    font-size: 88px;
     line-height: 1;
   }
   .team-names {
@@ -390,12 +355,15 @@
     font-weight: 600;
   }
   .court {
-    border-radius: var(--radius-l);
-    background: var(--navy);
     padding: 12px;
     display: flex;
     flex-direction: column;
     gap: 6px;
+  }
+  .court-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--on-dark-soft);
   }
   .court-row {
     display: grid;
@@ -434,28 +402,8 @@
     font-size: 11px;
   }
   .controls {
-    margin-top: auto;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
-  }
-  .controls button,
-  .controls a {
-    height: 52px;
-    border: 0;
-    border-radius: var(--radius-m);
-    background: var(--navy-raised);
-    color: var(--paper);
-    font-weight: 700;
-    font-size: 14px;
-    display: grid;
-    place-items: center;
-  }
-  .controls button:disabled {
-    opacity: 0.5;
-  }
-  .controls .finish {
-    background: var(--paper);
-    color: var(--ink);
   }
 </style>

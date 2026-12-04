@@ -22,6 +22,15 @@ https://pickleball.ia.okticket.io. diseño original: https://claude.ai/artifact/
 - entrada solo con google, cuentas verificadas de okticket.es (cliente oauth interno del proyecto `ia01-515710`)
 - un partido lo pueden corregir o borrar quien lo registró y quienes jugaron
 
+## navegación (una sola regla para toda pantalla nueva)
+
+- cabecera `AppBar` en todas (salvo /login): marino, mismo alto. en una pestaña (clasificación, partidos, marcador,
+  perfil propio) lleva la marca; en una pantalla que cuelga de otra (registrar o corregir partido → partidos; perfil de
+  otro → clasificación) lleva volver a su pestaña. a la derecha, `SeasonPicker` donde la pantalla es de una temporada
+- `TabBar` siempre (salvo /login), con la pestaña madre marcada en las que cuelgan
+- cuerpo `.page` claro; lo destacado en `.card-navy`; la acción principal en verde (`Fab` en las listas)
+- temporada y modalidad son filtros de la url (`setSearchParams`, sin apilar historial), nunca pantallas
+
 ## comandos
 
 ```bash

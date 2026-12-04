@@ -35,6 +35,7 @@
   --shadow-bar: 0 -1px 6px rgb(33 34 66 / 0.08);
 
   --gutter: 16px;
+  --appbar-h: 56px;
   --tabbar-h: 72px;
   --touch: 44px;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -100,6 +101,21 @@ button:disabled {
   font-family: var(--font-title);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+/* el cuerpo de cualquier pantalla: mismo margen y mismo ritmo entre bloques */
+.page {
+  padding: 12px var(--gutter) 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* bloque destacado (podio, temporada, canto, vista previa del elo): marino, como la cabecera */
+.card-navy {
+  border-radius: var(--radius-m);
+  background: var(--navy);
+  color: var(--paper);
 }
 
 .card {

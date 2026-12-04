@@ -1,5 +1,5 @@
 // constantes de la api de pickleball
-export const VERSION = '26w49b';
+export const VERSION = '26w49c';
 export const APP_NAME = 'pickleball';
 
 export const DAY_MS = 86_400_000;

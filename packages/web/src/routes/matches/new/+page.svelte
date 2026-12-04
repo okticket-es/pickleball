@@ -1,4 +1,4 @@
-<!-- registrar o corregir un partido: jugadores por hueco, un resultado a 7 validado con las reglas compartidas y la
+<!-- registrar o corregir un partido (cuelga de partidos): jugadores por hueco, un resultado a 7 validado con las reglas compartidas y la
      vista previa del elo (lo esperado frente a lo que cuenta el resultado) -->
 <script lang="ts">
   import { goto } from '$app/navigation';
@@ -16,7 +16,7 @@
     type MatchError,
     type Scoring,
   } from '@pickleball/contracts';
-  import PageHeader from '$lib/components/PageHeader.svelte';
+  import AppBar from '$lib/components/AppBar.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import TeamPicker from '$lib/components/TeamPicker.svelte';
   import { api, ApiError } from '$lib/api';
@@ -52,6 +52,10 @@
   let saving = $state(false);
   let failure = $state<string | null>(null);
 
+  // cuelga de partidos; si viene del marcador, vuelve al marcador
+  const parent = $derived(
+    data.fromScorer ? '/scorer' : data.editing ? `/matches?season=${data.editing.season}` : '/matches',
+  );
   const sides = $derived(sidesOf(format, slots));
   const rule = $derived(
     matchError({ format, side1: sides[0], side2: sides[1], score1: score1 ?? -1, score2: score2 ?? -1 }),
@@ -126,8 +130,9 @@
 
 <svelte:head><title>{data.editing ? m.edit_match_title() : m.new_match_title()} · {m.app_name()}</title></svelte:head>
 
+<AppBar title={data.editing ? m.edit_match_title() : m.new_match_title()} back={parent} />
+
 <form class="page" onsubmit={save}>
-  <PageHeader title={data.editing ? m.edit_match_title() : m.new_match_title()} back={data.editing ? '/matches' : '/'} />
 
   <Segmented
     label={m.format_label()}
@@ -200,12 +205,6 @@
 </form>
 
 <style>
-  .page {
-    padding: 0 var(--gutter) calc(var(--safe-bottom) + 24px);
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
   .result {
     padding: 12px;
     display: flex;

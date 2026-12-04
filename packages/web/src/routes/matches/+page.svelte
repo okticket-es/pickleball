@@ -1,7 +1,10 @@
-<!-- historial por temporada: la actual con su progreso, las cerradas con su podio, y cada partido con su elo -->
+<!-- partidos de la temporada (pestaña): la actual con su progreso, las cerradas con su podio, y cada partido con su elo -->
 <script lang="ts">
-  import { FORMATS, type MatchDto } from '@pickleball/contracts';
+  import { FORMATS, parseSeason, type MatchDto } from '@pickleball/contracts';
+  import AppBar from '$lib/components/AppBar.svelte';
   import Delta from '$lib/components/Delta.svelte';
+  import Fab from '$lib/components/Fab.svelte';
+  import SeasonPicker from '$lib/components/SeasonPicker.svelte';
   import {
     daysLeft,
     dayMonth,
@@ -12,7 +15,6 @@
     seasonLabel,
     when,
   } from '$lib/format';
-  import { parseSeason } from '@pickleball/contracts';
   import * as m from '$lib/paraglide/messages';
 
   let { data } = $props();
@@ -32,20 +34,14 @@
   const upset = (match: MatchDto) => match.sides.find((s, i) => s.score > match.sides[1 - i]!.score && s.delta < 0);
 </script>
 
-<svelte:head><title>{m.matches_title()} · {m.app_name()}</title></svelte:head>
+<svelte:head><title>{m.nav_matches()} · {m.app_name()}</title></svelte:head>
 
-<div class="page">
-  <header>
-    <h1>{m.matches_title()}</h1>
-  </header>
+<AppBar title={m.nav_matches()}>
+  {#snippet actions()}<SeasonPicker seasons={data.seasons} value={data.season} />{/snippet}
+</AppBar>
 
-  <nav class="seasons" aria-label={m.season_picker()}>
-    {#each data.seasons as s (s.key)}
-      <a href="?season={s.key}" aria-current={s.key === data.season ? 'true' : undefined}>{seasonLabel(s.key)}</a>
-    {/each}
-  </nav>
-
-  <div class="season card-dark">
+<main class="page">
+  <div class="season card-navy">
     {#if season.current}
       <div class="season-head">
         <strong>{m.season_current({ season: seasonLabel(season.key) })}</strong>
@@ -104,55 +100,18 @@
       {/each}
     </ul>
   {/if}
-</div>
+</main>
+
+<Fab />
 
 <style>
-  .page {
-    padding: var(--safe-top) var(--gutter) 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  header {
-    height: 56px;
-    display: flex;
-    align-items: center;
-  }
-  h1 {
-    font-size: 22px;
-  }
-  .seasons {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    padding-bottom: 2px;
-  }
-  .seasons a {
-    flex: none;
-    display: flex;
-    align-items: center;
-    height: 36px;
-    padding: 0 14px;
-    border-radius: var(--radius-pill);
-    background: var(--paper);
-    box-shadow: var(--shadow-card);
-    font-size: 13px;
-    font-weight: 700;
-  }
-  .seasons a[aria-current] {
-    background: var(--navy);
-    color: var(--paper);
-  }
-  .card-dark {
-    border-radius: var(--radius-m);
-    background: var(--navy);
-    color: var(--paper);
+  .season {
     padding: 12px 14px;
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
-  .card-dark strong {
+  .season strong {
     font-family: var(--font-title);
     font-size: 16px;
   }

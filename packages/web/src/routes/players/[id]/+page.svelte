@@ -1,13 +1,14 @@
-<!-- perfil de temporada: elo, balance y racha, la curva de elo, cara a cara y compañeros -->
+<!-- perfil de temporada: el propio es una pestaña; el de otro cuelga de la clasificación (volver). elo, balance y
+     racha, la curva de elo, cara a cara y compañeros -->
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { page } from '$app/state';
   import { FORMAT, type Format } from '@pickleball/contracts';
+  import AppBar from '$lib/components/AppBar.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
-  import Icon from '$lib/components/Icon.svelte';
+  import SeasonPicker from '$lib/components/SeasonPicker.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import { api } from '$lib/api';
-  import { formatLabel, relativeDay, seasonLabel, signedDelta, winRate } from '$lib/format';
+  import { formatLabel, relativeDay, signedDelta, winRate } from '$lib/format';
+  import { setSearchParams } from '$lib/url-params';
   import { getLocale } from '$lib/paraglide/runtime';
   import * as m from '$lib/paraglide/messages';
 
@@ -39,11 +40,7 @@
     };
   });
 
-  function setFormat(format: Format) {
-    const url = new URL(page.url);
-    url.searchParams.set('format', format);
-    goto(url, { replaceState: true, keepFocus: true, noScroll: true });
-  }
+  const setFormat = (format: Format) => setSearchParams({ format });
 
   async function logout() {
     await api.logout();
@@ -53,23 +50,21 @@
 
 <svelte:head><title>{p.player.name} · {m.app_name()}</title></svelte:head>
 
-<header>
-  <div class="bar">
-    <a href="/" aria-label={m.back()} class="back"><Icon name="back" /></a>
-    <span class="season">{seasonLabel(p.season)}</span>
-  </div>
-  <div class="who">
-    <Avatar player={p.player} size={64} ring="var(--green)" />
-    <div>
-      <h1>{p.player.name}</h1>
+<AppBar title={mine ? m.nav_profile() : p.player.shortName} back={mine ? undefined : `/?season=${p.season}&format=${p.format}`}>
+  {#snippet actions()}<SeasonPicker seasons={data.seasons} value={p.season} />{/snippet}
+</AppBar>
+
+<main class="page">
+  <div class="identity card">
+    <Avatar player={p.player} size={56} ring="var(--green)" />
+    <div class="identity-text">
+      <h2>{p.player.name}</h2>
       <span class="sub">
         {p.rank ? m.profile_rank({ rank: p.rank, count: p.playerCount, format: formatName }) : m.profile_unranked({ format: formatName })}
       </span>
     </div>
   </div>
-</header>
 
-<div class="body">
   <Segmented
     label={m.format_label()}
     value={p.format}
@@ -164,49 +159,27 @@
   {#if mine}
     <button type="button" class="logout" onclick={logout}>{m.logout()}</button>
   {/if}
-</div>
+</main>
 
 <style>
-  header {
-    padding: var(--safe-top) var(--gutter) 16px;
-    background: var(--navy);
-    color: var(--paper);
-  }
-  .bar {
-    height: 56px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .back {
-    display: grid;
-    place-items: center;
-    width: var(--touch);
-    height: var(--touch);
-    margin-left: -10px;
-  }
-  .season {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--on-dark-soft);
-  }
-  .who {
+  .identity {
+    padding: 12px;
     display: flex;
     align-items: center;
     gap: 14px;
   }
-  h1 {
-    font-size: 24px;
+  .identity-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  h2 {
+    font-size: 20px;
   }
   .sub {
     font-size: 13px;
-    color: var(--on-dark-soft);
-  }
-  .body {
-    padding: 12px var(--gutter) 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    color: var(--ink-soft);
   }
   .tiles {
     display: grid;
