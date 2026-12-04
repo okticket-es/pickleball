@@ -4,9 +4,9 @@ import { Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { z } from 'zod';
 import { createOidcClient, type OidcClient } from '@platform/oidc-rp';
+import { returnPath } from '@pickleball/contracts';
 import { config } from '../config.js';
 import { createSession, playerForGoogle } from '../services/auth.js';
-import { returnPath } from './return-path.js';
 import { setSessionCookie } from './session-cookie.js';
 import type { AppEnv } from '../app-env.js';
 import {

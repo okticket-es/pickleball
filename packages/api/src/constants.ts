@@ -16,7 +16,7 @@ export const OIDC_PATH = '/api/auth/oidc';
 export const OIDC_CALLBACK_PATH = `${OIDC_PATH}/callback`;
 export const OIDC_STATE_COOKIE = 'pickleball_oidc';
 export const OIDC_STATE_TTL_S = 600;
-export const LOGIN_PATH = '/login';
+export { LOGIN_PATH } from '@pickleball/contracts';
 export const LOGIN_ERROR = { oidc: 'oidc', domain: 'domain' } as const;
 
 // rutas de /api sin sesión

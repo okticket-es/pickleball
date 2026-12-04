@@ -15,3 +15,8 @@ test('solo vuelve a rutas del propio origen', () => {
     assert.ok(!returnPath(v, BASE).startsWith('//'), v),
   );
 });
+
+test('nunca vuelve a la página de entrada', () => {
+  ['/login', '/login?returnTo=%2F', `${BASE}/login?error=oidc`].forEach((v) => assert.equal(returnPath(v, BASE), '/', v));
+  assert.equal(returnPath('/login-x', BASE), '/login-x');
+});

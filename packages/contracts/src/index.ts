@@ -4,4 +4,5 @@ export * from './elo.js';
 export * from './rally.js';
 export * from './season.js';
 export * from './names.js';
+export * from './return-path.js';
 export type * from './api.js';

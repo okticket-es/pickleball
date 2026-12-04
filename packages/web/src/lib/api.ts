@@ -1,4 +1,5 @@
 // cliente de la api (mismo origen, cookie de sesión). una sesión caducada lleva a /login y vuelve aquí después
+import { LOGIN_PATH, returnPath } from '@pickleball/contracts';
 import type {
   Format,
   MatchBody,
@@ -13,7 +14,7 @@ import type {
 
 type Fetch = typeof fetch;
 const UNAUTHORIZED = 401;
-export const LOGIN_PATH = '/login';
+export { LOGIN_PATH };
 
 /** fallo de la api con su código (`score`, `forbidden`…), que la ui traduce. */
 export class ApiError extends Error {
@@ -25,7 +26,9 @@ export class ApiError extends Error {
   }
 }
 
-export const loginUrl = (returnTo: string): string => `${LOGIN_PATH}?returnTo=${encodeURIComponent(returnTo)}`;
+/** la página de entrada con la vuelta ya saneada (nunca a sí misma: anidaba /login dentro de /login). */
+export const loginUrl = (returnTo: string, origin: string): string =>
+  `${LOGIN_PATH}?returnTo=${encodeURIComponent(returnPath(returnTo, origin))}`;
 
 async function request<T>(f: Fetch, method: string, path: string, body?: unknown): Promise<T> {
   const res = await f(`/api${path}`, {
@@ -33,8 +36,9 @@ async function request<T>(f: Fetch, method: string, path: string, body?: unknown
     headers: body === undefined ? undefined : { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (res.status === UNAUTHORIZED && typeof location !== 'undefined') {
-    location.assign(loginUrl(location.pathname + location.search));
+  // las cargas de una página corren en paralelo y todas reciben el 401: solo redirige quien no está ya en /login
+  if (res.status === UNAUTHORIZED && typeof location !== 'undefined' && location.pathname !== LOGIN_PATH) {
+    location.assign(loginUrl(location.pathname + location.search, location.origin));
   }
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, (data as { error?: string } | null)?.error ?? 'error');
