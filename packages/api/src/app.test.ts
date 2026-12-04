@@ -95,3 +95,17 @@ test('alta de un compañero que aún no ha entrado, solo de okticket.es', async 
   assert.equal((await post('/api/players', { name: 'Elena Vidal', email: 'Elena@okticket.es' })).status, 201);
   assert.equal((await post('/api/players', { name: 'Elena V', email: 'elena@okticket.es' })).status, 409);
 });
+
+test('quien se dio de alta a mano se funde con su cuenta de google al entrar', async () => {
+  const { playerForGoogle } = await import('./services/auth.js');
+  const added = await json<{ id: number }>(post('/api/players', { name: 'Diego F', email: 'diego@okticket.es' }));
+  await post('/api/matches', { ...DOUBLES, side2: [3, added.id] });
+  const google = { sub: 'google-diego', email: 'Diego@okticket.es', name: 'Diego Fernández', picture: 'https://foto' };
+  const linked = playerForGoogle(google);
+  assert.equal(linked.id, added.id);
+  assert.equal(playerForGoogle(google).id, added.id);
+  const profile = await json<ProfileDto>(call(`/api/players/${added.id}/profile`));
+  assert.deepEqual([profile.player.name, profile.player.picture, profile.losses], ['Diego Fernández', 'https://foto', 1]);
+  // con otro email no hay forma de saber que es la misma persona: sale un jugador nuevo
+  assert.notEqual(playerForGoogle({ ...google, sub: 'google-otro', email: 'dfernandez@okticket.es' }).id, added.id);
+});
