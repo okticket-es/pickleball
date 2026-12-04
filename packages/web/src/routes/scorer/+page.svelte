@@ -9,6 +9,7 @@
     courtOf,
     initialRally,
     isDeuce,
+    seasonOf,
     winnerOf,
     type Format,
     type PlayerDto,
@@ -18,6 +19,9 @@
   import AppBar from '$lib/components/AppBar.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import TeamPicker from '$lib/components/TeamPicker.svelte';
+  import { goto } from '$app/navigation';
+  import { api, ApiError } from '$lib/api';
+  import { keepAwake } from '$lib/keep-awake';
   import { firstNames, formatLabel } from '$lib/format';
   import { clearScorer, loadScorer, saveScorer, type ScorerSnapshot } from '$lib/scorer-store';
   import { EMPTY_SLOTS, sidesOf, teamSlots } from '$lib/slots';
@@ -26,6 +30,9 @@
   let { data } = $props();
 
   const SIDE_COUNT = 2;
+  // un toque corto por punto; al acabar, dos
+  const TAP_VIBRATION_MS = 15;
+  const GAME_OVER_VIBRATION = [60, 40, 60];
   const restored = loadScorer();
 
   // la preparación arranca con lo que trae la carga y desde ahí es del usuario: copiarlo una vez es lo buscado
@@ -36,6 +43,8 @@
   let format = $state<Format>(restored?.state.format ?? FORMAT.doubles);
   let slots = $state(restored?.slots ?? [me!.id, ...EMPTY_SLOTS.slice(1)]);
   let firstServing = $state<Side>(0);
+  let saving = $state(false);
+  let saveError = $state<string | null>(null);
 
   const byId = $derived(new Map(players.map((p) => [p.id, p])));
   const ready = $derived(sidesOf(format, slots).every((ids) => ids.length === teamSlots(format)[0]!.length));
@@ -47,9 +56,41 @@
 
   function rally(winner: Side) {
     if (!snapshot) return;
-    snapshot = { ...snapshot, state: applyRally(snapshot.state, winner), history: [...snapshot.history, snapshot.state] };
+    const state = applyRally(snapshot.state, winner);
+    snapshot = { ...snapshot, state, history: [...snapshot.history, snapshot.state] };
     saveScorer(snapshot);
+    navigator.vibrate?.(winnerOf(state) === null ? TAP_VIBRATION_MS : GAME_OVER_VIBRATION);
   }
+
+  // al acabar, guardar es un toque: jugadores, resultado y hora ya se saben. revisar va al formulario relleno
+  async function saveGame() {
+    if (!snapshot || !game) return;
+    saving = true;
+    saveError = null;
+    const playedAt = Date.now();
+    try {
+      const { id } = await api.createMatch({
+        format: snapshot.state.format,
+        side1: game.teams[0].map((p) => p.id),
+        side2: game.teams[1].map((p) => p.id),
+        score1: snapshot.state.score[0],
+        score2: snapshot.state.score[1],
+        playedAt,
+      });
+      clearScorer();
+      snapshot = null;
+      await goto(`/matches?season=${seasonOf(playedAt)}&saved=${id}`, { invalidateAll: true });
+    } catch (err) {
+      saveError = err instanceof ApiError && err.status !== 500 ? m.error_save_game() : m.error_generic();
+    } finally {
+      saving = false;
+    }
+  }
+
+  const playing = $derived(snapshot !== null && winnerOf(snapshot.state) === null);
+  $effect(() => {
+    if (playing) return keepAwake();
+  });
 
   function undo() {
     if (!snapshot?.history.length) return;
@@ -128,8 +169,6 @@
 <AppBar title={m.nav_scorer()} />
 
 <main class="page">
-  <p class="rules">{m.scorer_rules({ format: formatLabel(game?.s.format ?? format) })}</p>
-
   {#if !game}
     <p class="lead">{m.scorer_setup()}</p>
     <Segmented
@@ -151,6 +190,7 @@
     />
     <button type="button" class="primary" disabled={!ready} onclick={start}>{m.scorer_start()}</button>
   {:else}
+    <p class="rules">{m.scorer_rules({ format: formatLabel(game.s.format) })}</p>
     {#if game.winner === null}
       <div class="call-card card-navy">
         <span class="hint">{game.hint}</span>
@@ -161,7 +201,9 @@
       <div class="over-card">
         <strong>{m.game_over({ names: game.names(game.winner) })}</strong>
         <span>{m.game_over_score({ score: `${Math.max(...game.s.score)}–${Math.min(...game.s.score)}` })}</span>
-        <a href={game.saveHref}>{m.save_match()}</a>
+        <button type="button" class="save-now" disabled={saving} onclick={saveGame}>{m.save_match()}</button>
+        <a href={game.saveHref} class="review">{m.review_before_saving()}</a>
+        {#if saveError}<p class="save-error" role="alert">{saveError}</p>{/if}
       </div>
     {/if}
 
@@ -279,15 +321,29 @@
     font-family: var(--font-title);
     font-size: 24px;
   }
-  .over-card a {
-    display: flex;
-    align-items: center;
-    height: var(--touch);
-    padding: 0 20px;
+  .save-now {
+    height: 48px;
+    padding: 0 28px;
+    border: 0;
     border-radius: var(--radius-pill);
     background: var(--navy);
     color: var(--paper);
     font-weight: 700;
+    font-size: 16px;
+  }
+  .review {
+    min-height: var(--touch);
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  .save-error {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--red-ink);
   }
   .teams {
     display: grid;

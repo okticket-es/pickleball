@@ -102,5 +102,7 @@
   "h2h_empty": "Sin rivales todavía.",
   "partners_empty": "Sin compañeros todavía.",
   "partners_singles": "Los compañeros solo cuentan en dobles.",
-  "call_hint_singles": "Canta antes de sacar: saque · resto"
+  "call_hint_singles": "Canta antes de sacar: saque · resto",
+  "review_before_saving": "Revisar antes de guardar",
+  "error_save_game": "No se pudo guardar el partido. Revísalo en el formulario."
 }

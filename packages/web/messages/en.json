@@ -102,5 +102,7 @@
   "h2h_empty": "No opponents yet.",
   "partners_empty": "No partners yet.",
   "partners_singles": "Partners only count in doubles.",
-  "call_hint_singles": "Call before serving: server · receiver"
+  "call_hint_singles": "Call before serving: server · receiver",
+  "review_before_saving": "Review before saving",
+  "error_save_game": "The match couldn't be saved. Check it in the form."
 }
