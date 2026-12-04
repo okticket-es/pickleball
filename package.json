@@ -11,7 +11,8 @@
     "check": "pnpm --filter @pickleball/api check && pnpm --filter @pickleball/web check",
     "test": "tsx --test 'packages/*/src/**/*.test.ts'",
     "db:generate": "drizzle-kit generate",
-    "deploy": "bash scripts/deploy.sh"
+    "deploy": "bash scripts/deploy.sh",
+    "version:bump": "pnpm --filter @pickleball/api exec tsx ../../platform/tooling/version/bump-version.ts src/constants.ts"
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.10",
