@@ -6,8 +6,8 @@ import type {
   MatchDto,
   MeDto,
   NewPlayerBody,
-  PlayerDto,
   ProfileDto,
+  RosterPlayerDto,
   SeasonDto,
   StandingsDto,
 } from '@pickleball/contracts';
@@ -53,8 +53,8 @@ const query = (params: Record<string, string | undefined>): string => {
 export const api = {
   me: (f: Fetch = fetch) => request<MeDto>(f, 'GET', '/auth/me'),
   logout: () => request<{ ok: true }>(fetch, 'POST', '/auth/logout'),
-  players: (f: Fetch = fetch) => request<PlayerDto[]>(f, 'GET', '/players'),
-  addPlayer: (body: NewPlayerBody) => request<PlayerDto>(fetch, 'POST', '/players', body),
+  players: (f: Fetch = fetch) => request<RosterPlayerDto[]>(f, 'GET', '/players'),
+  addPlayer: (body: NewPlayerBody) => request<RosterPlayerDto>(fetch, 'POST', '/players', body),
   seasons: (f: Fetch = fetch) => request<SeasonDto[]>(f, 'GET', '/seasons'),
   standings: (f: Fetch, season?: string, format?: Format) =>
     request<StandingsDto>(f, 'GET', `/seasons/standings${query({ season, format })}`),

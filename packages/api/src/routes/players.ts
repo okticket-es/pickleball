@@ -1,7 +1,7 @@
-// jugadores: la lista para elegir, el alta de un compañero que aún no ha entrado y el perfil de temporada
+// jugadores: la lista para elegir (los habituales primero), el alta de un compañero que aún no ha entrado y el perfil de temporada
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { listPlayers, playerByEmail, insertPlayer, toPlayerDto } from '../queries/players.js';
+import { insertPlayer, playerByEmail, rosterFor, toPlayerDto } from '../queries/players.js';
 import { profile } from '../services/season-stats.js';
 import { formatQuery, idParam, seasonQuery } from './params.js';
 import { ALLOWED_EMAIL_DOMAIN } from '../constants.js';
@@ -14,13 +14,15 @@ const newPlayer = z.object({
 
 const players = new Hono<AppEnv>();
 
-players.get('/', (c) => c.json(listPlayers().map(toPlayerDto)));
+players.get('/', (c) =>
+  c.json(rosterFor(c.get('player').id).map(({ player, together }) => ({ ...toPlayerDto(player), together }))),
+);
 
 players.post('/', async (c) => {
   const body = newPlayer.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: 'invalid_player' }, 400);
   if (playerByEmail(body.data.email)) return c.json({ error: 'player_exists' }, 409);
-  return c.json(toPlayerDto(insertPlayer(body.data)), 201);
+  return c.json({ ...toPlayerDto(insertPlayer(body.data)), together: 0 }, 201);
 });
 
 players.get('/:id/profile', (c) => {

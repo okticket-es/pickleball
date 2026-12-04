@@ -1,6 +1,7 @@
-<!-- elegir jugadores: se toca un hueco de un equipo y luego un jugador; también da de alta a quien aún no ha entrado -->
+<!-- elegir jugadores: se toca un hueco de un equipo y luego un jugador. los habituales primero (la api los ordena),
+     con buscador para el resto; también da de alta a quien aún no ha entrado -->
 <script lang="ts">
-  import type { Format, PlayerDto } from '@pickleball/contracts';
+  import type { Format, RosterPlayerDto } from '@pickleball/contracts';
   import Avatar from './Avatar.svelte';
   import { api, ApiError } from '$lib/api';
   import { teamSlots, type Slots } from '$lib/slots';
@@ -10,7 +11,10 @@
     players = $bindable(),
     format,
     slots = $bindable(),
-  }: { players: PlayerDto[]; format: Format; slots: Slots } = $props();
+  }: { players: RosterPlayerDto[]; format: Format; slots: Slots } = $props();
+
+  // los habituales que caben sin buscar; el resto, con «ver todos» o el buscador
+  const PREVIEW = 9;
 
   // null: el primer hueco libre (o el primero, si están todos)
   let active = $state<number | null>(null);
@@ -18,6 +22,8 @@
   let name = $state('');
   let email = $state('');
   let addError = $state<string | null>(null);
+  let query = $state('');
+  let showAll = $state(false);
 
   const teams = $derived(teamSlots(format));
   const order = $derived(teams.flat());
@@ -26,11 +32,16 @@
   );
   const byId = $derived(new Map(players.map((p) => [p.id, p])));
   const used = $derived(new Set(order.map((k) => slots[k])));
+  const fold = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  const found = $derived(query.trim() ? players.filter((p) => fold(p.name).includes(fold(query.trim()))) : players);
+  const visible = $derived(query.trim() || showAll ? found : found.slice(0, PREVIEW));
+  const hidden = $derived(found.length - visible.length);
 
   function pick(id: number) {
     const next = slots.map((s) => (s === id ? null : s));
     next[current] = id;
     slots = next;
+    query = '';
     active = order.find((k) => next[k] === null) ?? order[(order.indexOf(current) + 1) % order.length]!;
   }
 
@@ -38,7 +49,8 @@
     event.preventDefault();
     try {
       const player = await api.addPlayer({ name, email });
-      players = [...players, player].sort((a, b) => a.name.localeCompare(b.name));
+      // recién dado de alta: justo después de quien registra, para que se vea sin buscar
+      players = [players[0]!, player, ...players.slice(1)];
       pick(player.id);
       [adding, name, email, addError] = [false, '', '', null];
     } catch (err) {
@@ -69,13 +81,20 @@
   </div>
 
   <span class="label">{m.pick_hint()}</span>
+  <input class="search" type="search" bind:value={query} placeholder={m.search_player()} aria-label={m.search_player()} autocomplete="off" />
   <div class="roster">
-    {#each players as player (player.id)}
+    {#each visible as player (player.id)}
       <button type="button" class="chip" class:used={used.has(player.id)} onclick={() => pick(player.id)}>
         <Avatar {player} size={28} />
         {player.shortName}
       </button>
     {/each}
+    {#if hidden > 0}
+      <button type="button" class="chip more" onclick={() => (showAll = true)}>{m.show_all_players({ count: hidden })}</button>
+    {/if}
+    {#if query.trim() && found.length === 0}
+      <span class="none">{m.no_player_found()}</span>
+    {/if}
     <button type="button" class="chip add" aria-expanded={adding} onclick={() => (adding = !adding)}>
       + {m.add_player()}
     </button>
@@ -183,9 +202,23 @@
     background: var(--green);
     color: var(--ink);
   }
-  .chip.add {
+  .chip.add,
+  .chip.more {
     padding: 0 12px;
     color: var(--green-ink);
+  }
+  .search {
+    height: var(--touch);
+    border: 0;
+    border-radius: var(--radius-s);
+    padding: 0 12px;
+    background: var(--paper);
+    box-shadow: var(--shadow-card);
+  }
+  .none {
+    align-self: center;
+    font-size: 13px;
+    color: var(--ink-soft);
   }
   .add-form {
     padding: 12px;

@@ -18,7 +18,7 @@
   import Segmented from '$lib/components/Segmented.svelte';
   import TeamPicker from '$lib/components/TeamPicker.svelte';
   import { api, ApiError } from '$lib/api';
-  import { firstNames, percent, signedDelta } from '$lib/format';
+  import { firstNames, percent, signedDelta, when } from '$lib/format';
   import { clearScorer } from '$lib/scorer-store';
   import { sidesOf } from '$lib/slots';
   import * as m from '$lib/paraglide/messages';
@@ -45,13 +45,18 @@
   let slots = $state(form.slots);
   let score1 = $state<number | null>(form.score1);
   let score2 = $state<number | null>(form.score2);
-  let playedAt = $state(toLocalInput(form.playedAt));
+  const initialPlayedAt = toLocalInput(form.playedAt);
+  let playedAt = $state(initialPlayedAt);
   let saving = $state(false);
   let failure = $state<string | null>(null);
 
   // cuelga de partidos; si viene del marcador, vuelve al marcador
   const parent = $derived(
     data.fromScorer ? '/scorer' : data.editing ? `/matches?season=${data.editing.season}` : '/matches',
+  );
+  // la hora casi siempre es «ahora»: se esconde en «más opciones» y el resumen dice cuál va
+  const whenSummary = $derived(
+    !data.editing && playedAt === initialPlayedAt ? m.when_now() : when(new Date(playedAt).getTime()),
   );
   const sides = $derived(sidesOf(format, slots));
   const rule = $derived(
@@ -161,12 +166,13 @@
     {#if scored && rule && LIVE_ERRORS.includes(rule)}
       <p class="error" role="alert">{ERRORS[rule]?.()}</p>
     {/if}
-    <div class="meta-row">
+    <details class="more">
+      <summary>{m.more_options()} · {m.played_at_label()}: {whenSummary}</summary>
       <label class="when">
         <span class="label">{m.played_at_label()}</span>
         <input type="datetime-local" bind:value={playedAt} required />
       </label>
-    </div>
+    </details>
   </div>
 
   {#if preview}
@@ -227,10 +233,14 @@
     text-align: center;
     color: var(--ink-soft);
   }
-  .meta-row {
+  .more summary {
+    min-height: var(--touch);
     display: flex;
-    flex-direction: column;
-    gap: 8px;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    cursor: pointer;
   }
   .when input {
     height: var(--touch);

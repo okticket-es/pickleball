@@ -104,5 +104,10 @@
   "partners_singles": "Los compañeros solo cuentan en dobles.",
   "call_hint_singles": "Canta antes de sacar: saque · resto",
   "review_before_saving": "Revisar antes de guardar",
-  "error_save_game": "No se pudo guardar el partido. Revísalo en el formulario."
+  "error_save_game": "No se pudo guardar el partido. Revísalo en el formulario.",
+  "search_player": "Buscar jugador",
+  "show_all_players": "Ver todos (+{count})",
+  "no_player_found": "Nadie con ese nombre.",
+  "more_options": "Más opciones",
+  "when_now": "ahora"
 }

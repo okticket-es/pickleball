@@ -5,7 +5,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Hono } from 'hono';
-import type { MatchDto, ProfileDto, SeasonDto, StandingsDto } from '@pickleball/contracts';
+import type { MatchDto, ProfileDto, RosterPlayerDto, SeasonDto, StandingsDto } from '@pickleball/contracts';
 import type { AppEnv } from './app-env.js';
 
 process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), 'pickleball-')), 'test.db');
@@ -72,6 +72,15 @@ test('un partido mueve el elo según el margen y se puede corregir y borrar', as
   assert.equal(fixed.status, 200);
   const after = await json<StandingsDto>(call('/api/seasons/standings'));
   assert.equal(after.rows[0]!.player.shortName, 'Carlos R.');
+
+  const roster = await json<RosterPlayerDto[]>(call('/api/players', 2));
+  assert.deepEqual(roster.map((p) => [p.shortName, p.together]).slice(0, 4), [
+    ['Carlos R.', 0],
+    ['Juan M.', 1],
+    ['Lucía P.', 1],
+    ['Marta G.', 1],
+  ]);
+  assert.equal(roster.at(-1)!.together, 0);
 
   const profile = await json<ProfileDto>(call('/api/players/3/profile'));
   assert.equal(profile.rank, 1);

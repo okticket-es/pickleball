@@ -9,6 +9,11 @@ export interface PlayerDto {
   picture: string | null;
 }
 
+/** un jugador para elegir en un partido, con cuántos ha jugado con quien pregunta (de compañero o de rival). */
+export interface RosterPlayerDto extends PlayerDto {
+  together: number;
+}
+
 export interface MeDto extends PlayerDto {
   email: string;
 }

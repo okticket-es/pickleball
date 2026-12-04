@@ -106,10 +106,9 @@
   const game = $derived.by(() => {
     if (!snapshot) return null;
     const s: RallyState = snapshot.state;
-    const teams = sidesOf(s.format, snapshot.slots).map((ids) => ids.map((id) => byId.get(id)!).filter(Boolean)) as [
-      PlayerDto[],
-      PlayerDto[],
-    ];
+    const toPlayers = (ids: number[]): PlayerDto[] => ids.flatMap((id) => byId.get(id) ?? []);
+    const [one, two] = sidesOf(s.format, snapshot.slots);
+    const teams: [PlayerDto[], PlayerDto[]] = [toPlayers(one), toPlayers(two)];
     const receiving: Side = s.serving === 0 ? 1 : 0;
     const { serverOnRight, receiverSlot } = courtOf(s);
     const winner = winnerOf(s);
