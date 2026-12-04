@@ -11,4 +11,7 @@ test('solo vuelve a rutas del propio origen', () => {
     assert.equal(returnPath(v, BASE), '/', v),
   );
   assert.equal(returnPath(`${BASE}/players/3`, BASE), '/players/3');
+  ['/.//evil.com', `${BASE}//evil.com`, '/%2F/evil.com'].forEach((v) =>
+    assert.ok(!returnPath(v, BASE).startsWith('//'), v),
+  );
 });
