@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+.svelte-kit
+data
+packages/api/static
+packages/web/src/lib/paraglide
+.env
+.env.*
+!.env.example
+*.tgz

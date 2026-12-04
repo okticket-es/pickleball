@@ -1,0 +1,48 @@
+// reglas de un partido de pickleball de okticket (t#803): modalidades, puntuación y cuándo un resultado es final.
+// un partido es un solo juego a 7; desde el 6–6 se sigue hasta sacar 2 de ventaja. web y api aplican estas mismas reglas
+export const FORMAT = { singles: 'singles', doubles: 'doubles' } as const;
+export type Format = (typeof FORMAT)[keyof typeof FORMAT];
+export const FORMATS = Object.values(FORMAT) as [Format, ...Format[]];
+
+export const SCORING = { sideout: 'sideout', rally: 'rally' } as const;
+export type Scoring = (typeof SCORING)[keyof typeof SCORING];
+export const SCORINGS = Object.values(SCORING) as [Scoring, ...Scoring[]];
+
+/** jugadores por lado en cada modalidad. */
+export const PLAYERS_PER_SIDE: Record<Format, number> = { singles: 1, doubles: 2 };
+
+/** puntos para ganar; desde el empate a TARGET_POINTS - 1 se sigue hasta sacar WIN_BY de ventaja. */
+export const TARGET_POINTS = 7;
+export const WIN_BY = 2;
+
+export const MATCH_ERROR = {
+  sideSize: 'side_size',
+  repeatedPlayer: 'repeated_player',
+  tie: 'tie',
+  score: 'score',
+} as const;
+export type MatchError = (typeof MATCH_ERROR)[keyof typeof MATCH_ERROR];
+
+export interface MatchRules {
+  format: Format;
+  side1: readonly number[];
+  side2: readonly number[];
+  score1: number;
+  score2: number;
+}
+
+/** true si el marcador cierra un partido: 7 con el rival en 5 o menos, o más de 7 con 2 de ventaja. */
+export function isFinalScore(a: number, b: number): boolean {
+  if (!Number.isInteger(a) || !Number.isInteger(b) || Math.min(a, b) < 0) return false;
+  const [hi, lo] = a >= b ? [a, b] : [b, a];
+  return (hi === TARGET_POINTS && lo <= TARGET_POINTS - WIN_BY) || (hi > TARGET_POINTS && hi - lo === WIN_BY);
+}
+
+/** el primer incumplimiento de las reglas de un partido, o null si se puede guardar. */
+export function matchError(m: MatchRules): MatchError | null {
+  const size = PLAYERS_PER_SIDE[m.format];
+  if (m.side1.length !== size || m.side2.length !== size) return MATCH_ERROR.sideSize;
+  if (new Set([...m.side1, ...m.side2]).size !== size * 2) return MATCH_ERROR.repeatedPlayer;
+  if (m.score1 === m.score2) return MATCH_ERROR.tie;
+  return isFinalScore(m.score1, m.score2) ? null : MATCH_ERROR.score;
+}

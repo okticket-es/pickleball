@@ -1,0 +1,107 @@
+// las formas que viajan entre la api y la web: respuestas y cuerpos de petición
+import type { Format, Scoring } from './match.js';
+
+export interface PlayerDto {
+  id: number;
+  name: string;
+  shortName: string;
+  initials: string;
+  picture: string | null;
+}
+
+export interface MeDto extends PlayerDto {
+  email: string;
+}
+
+export interface StandingRow {
+  player: PlayerDto;
+  rating: number;
+  rank: number;
+  wins: number;
+  losses: number;
+  /** suma de sus cambios de elo de los últimos días (RECENT_DAYS de la api). */
+  recentDelta: number;
+}
+
+export interface StandingsDto {
+  season: string;
+  format: Format;
+  matchCount: number;
+  rows: StandingRow[];
+}
+
+export interface MatchSideDto {
+  players: PlayerDto[];
+  score: number;
+  /** cambio de elo de cada jugador del lado por este partido. */
+  delta: number;
+  /** probabilidad de ganar que tenía el lado antes del partido. */
+  expected: number;
+}
+
+export interface MatchDto {
+  id: number;
+  format: Format;
+  scoring: Scoring;
+  season: string;
+  playedAt: number;
+  sides: [MatchSideDto, MatchSideDto];
+  recordedBy: PlayerDto;
+  canEdit: boolean;
+}
+
+export interface SeasonDto {
+  key: string;
+  current: boolean;
+  matchCount: number;
+  /** los tres primeros de cada modalidad (vacío si no se jugó). */
+  podium: Record<Format, StandingRow[]>;
+}
+
+export interface OpponentStat {
+  player: PlayerDto;
+  wins: number;
+  losses: number;
+  last: { won: boolean; own: number; opponent: number; playedAt: number };
+}
+
+export interface PartnerStat {
+  player: PlayerDto;
+  wins: number;
+  losses: number;
+  /** elo ganado o perdido jugando juntos. */
+  delta: number;
+}
+
+export interface ProfileDto {
+  player: PlayerDto;
+  season: string;
+  format: Format;
+  rating: number;
+  rank: number | null;
+  playerCount: number;
+  wins: number;
+  losses: number;
+  /** racha en curso: victorias (>0) o derrotas (<0) seguidas. */
+  streak: number;
+  bestWinStreak: number;
+  /** elo tras cada partido de la temporada, empezando por la base. */
+  series: number[];
+  headToHead: OpponentStat[];
+  partners: PartnerStat[];
+}
+
+export interface MatchBody {
+  format: Format;
+  scoring: Scoring;
+  playedAt?: number;
+  side1: number[];
+  side2: number[];
+  score1: number;
+  score2: number;
+}
+
+export interface NewPlayerBody {
+  name: string;
+  email: string;
+}

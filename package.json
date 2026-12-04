@@ -1,0 +1,21 @@
+{
+  "name": "pickleball",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.5.0",
+  "scripts": {
+    "dev": "pnpm --filter @pickleball/api dev & pnpm --filter @pickleball/web dev & wait",
+    "build": "pnpm --filter @pickleball/web build && pnpm run copy-static && pnpm --filter @pickleball/api build",
+    "copy-static": "rm -rf packages/api/static && mkdir -p packages/api/static && cp -r packages/web/build/. packages/api/static/",
+    "start": "pnpm --filter @pickleball/api start",
+    "check": "pnpm --filter @pickleball/api check && pnpm --filter @pickleball/web check",
+    "test": "tsx --test 'packages/*/src/**/*.test.ts'",
+    "db:generate": "drizzle-kit generate",
+    "deploy": "bash scripts/deploy.sh"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.10",
+    "tsx": "^4.22.4",
+    "typescript": "^5.9.3"
+  }
+}

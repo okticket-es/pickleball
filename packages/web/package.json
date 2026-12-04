@@ -1,0 +1,29 @@
+{
+  "name": "@pickleball/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.2.8",
+    "@fontsource-variable/open-sans": "^5.2.7",
+    "@pickleball/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@inlang/paraglide-js": "^2.18.2",
+    "@platform/config": "workspace:*",
+    "@sveltejs/adapter-static": "^3.0.10",
+    "@sveltejs/kit": "^2.70.4",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@types/node": "^22.0.0",
+    "@vite-pwa/sveltekit": "^1.1.0",
+    "svelte": "^5.60.0",
+    "svelte-check": "^4.3.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1"
+  }
+}

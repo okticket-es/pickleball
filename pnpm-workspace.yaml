@@ -1,0 +1,17 @@
+# solo los paquetes de platform que usa la app: el resto (móvil, ui) arrastraría capacitor
+packages:
+  - 'packages/*'
+  - 'platform/packages/auth'
+  - 'platform/packages/config'
+  - 'platform/packages/core-api'
+  - 'platform/packages/db'
+  - 'platform/packages/observability'
+  - 'platform/packages/oidc-rp'
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true
+# una sola @opentelemetry/api: los sdk 2.x la piden < 1.10, y dos copias duplican drizzle-orm (sus tipos no casan)
+overrides:
+  '@opentelemetry/api': ~1.9.1
+  # @platform/config la importa como peer opcional y pnpm se instalaba otra (la 2.x ya no exporta SvelteKitPWA)
+  '@vite-pwa/sveltekit': ^1.1.0

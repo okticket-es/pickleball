@@ -1,0 +1,97 @@
+// la api de punta a punta sobre una base temporal: sesión, reglas de partido, elo repetido, permisos y perfil
+import { test, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Hono } from 'hono';
+import type { MatchDto, ProfileDto, SeasonDto, StandingsDto } from '@pickleball/contracts';
+import type { AppEnv } from './app-env.js';
+
+process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), 'pickleball-')), 'test.db');
+
+let app: Hono<AppEnv>;
+const cookies: string[] = [];
+
+before(async () => {
+  app = (await import('./app.js')).default;
+  const { insertPlayer } = await import('./queries/players.js');
+  const { createSession } = await import('./services/auth.js');
+  const { SESSION_COOKIE_NAME } = await import('./constants.js');
+  ['Lucía Pérez', 'Juan Mier', 'Carlos Ruiz', 'Marta Gil', 'Pablo Sanz'].forEach((name, i) => {
+    const player = insertPlayer({ email: `p${i + 1}@okticket.es`, name });
+    cookies.push(`${SESSION_COOKIE_NAME}=${createSession(player.id).token}`);
+  });
+});
+
+const call = (path: string, as = 0, init: RequestInit = {}) =>
+  app.request(path, { ...init, headers: { cookie: cookies[as]!, 'content-type': 'application/json', ...init.headers } });
+const json = async <T>(res: Response | Promise<Response>): Promise<T> => (await res).json() as Promise<T>;
+const post = (path: string, body: unknown, as = 0) => call(path, as, { method: 'POST', body: JSON.stringify(body) });
+const DOUBLES = { format: 'doubles', scoring: 'sideout', side1: [1, 2], side2: [3, 4], score1: 7, score2: 4 };
+
+test('sin sesión solo responden la salud y la entrada', async () => {
+  assert.equal((await app.request('/api/health')).status, 200);
+  assert.equal((await app.request('/api/matches')).status, 401);
+});
+
+test('las reglas del partido se aplican en la api', async () => {
+  const errors = await Promise.all([
+    post('/api/matches', { ...DOUBLES, score2: 6 }),
+    post('/api/matches', { ...DOUBLES, side2: [3, 1] }),
+    post('/api/matches', { ...DOUBLES, side2: [3, 99] }),
+  ]);
+  assert.deepEqual(await Promise.all(errors.map((r) => r.json())), [
+    { error: 'score' },
+    { error: 'repeated_player' },
+    { error: 'unknown_player' },
+  ]);
+});
+
+test('un partido mueve el elo según el margen y se puede corregir y borrar', async () => {
+  const created = await post('/api/matches', DOUBLES);
+  assert.equal(created.status, 201);
+  const { id } = await json<{ id: number }>(created);
+
+  const table = await json<StandingsDto>(call('/api/seasons/standings?format=doubles'));
+  assert.deepEqual(table.rows.map((r) => [r.player.shortName, r.rating, r.wins, r.losses]), [
+    ['Juan M.', 1007, 1, 0],
+    ['Lucía P.', 1007, 1, 0],
+    ['Carlos R.', 993, 0, 1],
+    ['Marta G.', 993, 0, 1],
+  ]);
+
+  const [match] = await json<MatchDto[]>(call('/api/matches'));
+  assert.deepEqual(match!.sides.map((s) => s.delta), [7, -7]);
+  assert.equal(match!.canEdit, true);
+  const outsider = await json<MatchDto[]>(call('/api/matches', 4));
+  assert.equal(outsider[0]!.canEdit, false);
+
+  assert.equal((await call(`/api/matches/${id}`, 4, { method: 'PUT', body: JSON.stringify(DOUBLES) })).status, 403);
+  const fixed = await call(`/api/matches/${id}`, 2, { method: 'PUT', body: JSON.stringify({ ...DOUBLES, score1: 4, score2: 7 }) });
+  assert.equal(fixed.status, 200);
+  const after = await json<StandingsDto>(call('/api/seasons/standings'));
+  assert.equal(after.rows[0]!.player.shortName, 'Carlos R.');
+
+  const profile = await json<ProfileDto>(call('/api/players/3/profile'));
+  assert.equal(profile.rank, 1);
+  assert.deepEqual(profile.series, [1000, 1007]);
+  assert.deepEqual(profile.partners.map((p) => [p.player.shortName, p.wins, p.delta]), [['Marta G.', 1, 7]]);
+  assert.deepEqual(profile.headToHead.map((h) => h.last), [
+    { won: true, own: 7, opponent: 4, playedAt: profile.headToHead[0]!.last.playedAt },
+    { won: true, own: 7, opponent: 4, playedAt: profile.headToHead[1]!.last.playedAt },
+  ]);
+
+  const seasons = await json<SeasonDto[]>(call('/api/seasons'));
+  assert.equal(seasons[0]!.current, true);
+  assert.equal(seasons[0]!.podium.doubles.length, 3);
+
+  assert.equal((await call(`/api/matches/${id}`, 0, { method: 'DELETE' })).status, 200);
+  assert.equal((await json<StandingsDto>(call('/api/seasons/standings'))).rows.length, 0);
+});
+
+test('alta de un compañero que aún no ha entrado, solo de okticket.es', async () => {
+  assert.equal((await post('/api/players', { name: 'Elena Vidal', email: 'elena@gmail.com' })).status, 400);
+  assert.equal((await post('/api/players', { name: 'Elena Vidal', email: 'Elena@okticket.es' })).status, 201);
+  assert.equal((await post('/api/players', { name: 'Elena V', email: 'elena@okticket.es' })).status, 409);
+});

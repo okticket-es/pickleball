@@ -1,0 +1,62 @@
+// cómo se enseñan temporadas, fechas, porcentajes y cambios de elo, en el idioma activo
+import { FORMAT, parseSeason, type Format } from '@pickleball/contracts';
+import * as m from '$lib/paraglide/messages';
+import { getLocale } from '$lib/paraglide/runtime';
+
+const DAY_MS = 86_400_000;
+const PERCENT = 100;
+
+export const seasonLabel = (key: string): string => {
+  const season = parseSeason(key);
+  return season ? m.season_label({ quarter: season.quarter, year: season.year }) : key;
+};
+
+/** último día de la temporada, a medianoche local. */
+export const seasonEnd = (key: string): Date => {
+  const season = parseSeason(key);
+  return season ? new Date(season.year, season.lastMonth, 0) : new Date();
+};
+
+/** primer día de la temporada siguiente (cuando el elo vuelve a la base). */
+export const nextSeasonStart = (key: string): Date => {
+  const end = seasonEnd(key);
+  return new Date(end.getFullYear(), end.getMonth() + 1, 1);
+};
+
+export const daysLeft = (key: string, now = Date.now()): number =>
+  Math.max(0, Math.ceil((seasonEnd(key).getTime() + DAY_MS - now) / DAY_MS));
+
+export const formatLabel = (format: Format): string =>
+  format === FORMAT.doubles ? m.format_doubles() : m.format_singles();
+
+export const percent = (fraction: number): string => m.percent({ value: Math.round(PERCENT * fraction) });
+
+export const winRate = (wins: number, losses: number): string => percent(wins + losses ? wins / (wins + losses) : 0);
+
+export const dayMonth = (date: Date | number): string =>
+  new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'short' }).format(date);
+
+export const clock = (ms: number): string =>
+  new Intl.DateTimeFormat(getLocale(), { hour: '2-digit', minute: '2-digit' }).format(ms);
+
+/** «hoy», «ayer», «hace 3 días»… por días naturales. */
+export function relativeDay(ms: number, now = Date.now()): string {
+  const midnight = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+  const days = Math.round((midnight(ms) - midnight(now)) / DAY_MS);
+  return new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto' }).format(days, 'day');
+}
+
+/** «hoy, 13:10» o «2 dic, 13:10». */
+export const when = (ms: number, now = Date.now()): string => {
+  const recent = Math.abs(now - ms) < 2 * DAY_MS;
+  return `${recent ? relativeDay(ms, now) : dayMonth(ms)}, ${clock(ms)}`;
+};
+
+export const signedDelta = (delta: number): string => (delta > 0 ? `▲ ${delta}` : delta < 0 ? `▼ ${-delta}` : '= 0');
+
+export const deltaTone = (delta: number): 'up' | 'down' | 'flat' => (delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat');
+
+export const joinNames = (names: string[]): string =>
+  names.length === 2 ? m.names_join({ a: names[0]!, b: names[1]! }) : (names[0] ?? '');
+
+export const firstNames = (names: string[]): string => joinNames(names.map((n) => n.split(' ')[0] ?? n));
