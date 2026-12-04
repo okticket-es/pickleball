@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { createOidcClient, type OidcClient } from '@platform/oidc-rp';
 import { config } from '../config.js';
 import { createSession, playerForGoogle } from '../services/auth.js';
+import { returnPath } from './return-path.js';
 import { setSessionCookie } from './session-cookie.js';
 import type { AppEnv } from '../app-env.js';
 import {
@@ -29,8 +30,6 @@ const oidcClient = (): OidcClient =>
 
 const stateSchema = z.object({ s: z.string(), v: z.string(), n: z.string(), r: z.string().nullable() });
 
-// solo rutas propias: nada de redirigir fuera (open redirect)
-const safeReturn = (v: string | null | undefined): string => (v?.startsWith('/') && !v.startsWith('//') ? v : '/');
 const loginError = (code: string): string => `${LOGIN_PATH}?error=${code}`;
 const allowed = (email: string | null, verified: boolean): email is string =>
   verified && email !== null && email.endsWith(`@${ALLOWED_EMAIL_DOMAIN}`);
@@ -81,7 +80,7 @@ oidc.get('/callback', async (c) => {
   const player = playerForGoogle({ sub: claims.sub, email: claims.email, name: claims.name, picture: claims.picture });
   const session = createSession(player.id, c.req.header('user-agent'));
   setSessionCookie(c, session.token, session.expiresAt);
-  return c.redirect(safeReturn(saved.data.r));
+  return c.redirect(returnPath(saved.data.r, config.publicBaseUrl));
 });
 
 export default oidc;
