@@ -5,7 +5,6 @@
   import {
     ELO_BASE,
     FORMAT,
-    SCORING,
     eloDelta,
     expectedScore,
     matchError,
@@ -14,7 +13,6 @@
     teamRating,
     type Format,
     type MatchError,
-    type Scoring,
   } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
@@ -44,7 +42,6 @@
   const { form, players: loaded } = data;
   let players = $state(loaded);
   let format = $state<Format>(form.format);
-  let scoring = $state<Scoring>(form.scoring);
   let slots = $state(form.slots);
   let score1 = $state<number | null>(form.score1);
   let score2 = $state<number | null>(form.score2);
@@ -104,7 +101,7 @@
     saving = true;
     failure = null;
     const when = new Date(playedAt).getTime();
-    const body = { format, scoring, side1: sides[0], side2: sides[1], score1: score1!, score2: score2!, playedAt: when };
+    const body = { format, side1: sides[0], side2: sides[1], score1: score1!, score2: score2!, playedAt: when };
     try {
       if (data.editing) await api.updateMatch(data.editing.id, body);
       else await api.createMatch(body);
@@ -169,15 +166,6 @@
         <span class="label">{m.played_at_label()}</span>
         <input type="datetime-local" bind:value={playedAt} required />
       </label>
-      <Segmented
-        label={m.scoring_label()}
-        value={scoring}
-        onchange={(v: Scoring) => (scoring = v)}
-        options={[
-          { value: SCORING.sideout, label: m.scoring_sideout() },
-          { value: SCORING.rally, label: m.scoring_rally() },
-        ]}
-      />
     </div>
   </div>
 

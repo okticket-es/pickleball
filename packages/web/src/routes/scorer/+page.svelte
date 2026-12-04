@@ -4,7 +4,6 @@
 <script lang="ts">
   import {
     FORMAT,
-    SCORING,
     applyRally,
     callOf,
     courtOf,
@@ -14,7 +13,6 @@
     type Format,
     type PlayerDto,
     type RallyState,
-    type Scoring,
     type Side,
   } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
@@ -36,7 +34,6 @@
   let players = $state(loaded);
   let snapshot = $state<ScorerSnapshot | null>(restored);
   let format = $state<Format>(restored?.state.format ?? FORMAT.doubles);
-  let scoring = $state<Scoring>(restored?.state.scoring ?? SCORING.sideout);
   let slots = $state(restored?.slots ?? [me!.id, ...EMPTY_SLOTS.slice(1)]);
   let firstServing = $state<Side>(0);
 
@@ -44,7 +41,7 @@
   const ready = $derived(sidesOf(format, slots).every((ids) => ids.length === teamSlots(format)[0]!.length));
 
   function start() {
-    snapshot = { slots, state: initialRally(format, scoring, firstServing), history: [] };
+    snapshot = { slots, state: initialRally(format, firstServing), history: [] };
     saveScorer(snapshot);
   }
 
@@ -99,7 +96,7 @@
       winner,
       court,
       call: call.join('-'),
-      hint: isDeuce(s) ? m.call_hint_deuce() : call.length === 3 ? m.call_hint_sideout() : m.call_hint_rally(),
+      hint: isDeuce(s) ? m.call_hint_deuce() : doubles ? m.call_hint_sideout() : m.call_hint_singles(),
       server: teams[s.serving][s.serverSlot]?.shortName ?? '',
       receiver: teams[receiving][receiverSlot]?.shortName ?? '',
       names,
@@ -109,14 +106,13 @@
             ? m.badge_winner()
             : ''
           : t === s.serving
-            ? call.length === 3
+            ? doubles
               ? m.badge_serving_n({ n: s.server })
               : m.badge_serving()
             : m.badge_receiving(),
       saveHref: `/matches/new?${new URLSearchParams({
         from: 'scorer',
         format: s.format,
-        scoring: s.scoring,
         side1: teams[0].map((p) => p.id).join(','),
         side2: teams[1].map((p) => p.id).join(','),
         score: `${s.score[0]}-${s.score[1]}`,
@@ -143,15 +139,6 @@
       options={[
         { value: FORMAT.doubles, label: m.format_doubles() },
         { value: FORMAT.singles, label: m.format_singles() },
-      ]}
-    />
-    <Segmented
-      label={m.scoring_label()}
-      value={scoring}
-      onchange={(v: Scoring) => (scoring = v)}
-      options={[
-        { value: SCORING.sideout, label: m.scoring_sideout() },
-        { value: SCORING.rally, label: m.scoring_rally() },
       ]}
     />
     <TeamPicker bind:players bind:slots {format} />

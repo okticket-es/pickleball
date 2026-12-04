@@ -2,7 +2,8 @@
 import type { RallyState } from '@pickleball/contracts';
 import type { Slots } from './slots';
 
-const KEY = 'pickleball.scorer';
+// v2: sin modo rally (26w49d); un partido guardado con la forma vieja no se recupera
+const KEY = 'pickleball.scorer.v2';
 
 export interface ScorerSnapshot {
   slots: Slots;

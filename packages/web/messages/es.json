@@ -9,9 +9,6 @@
   "format_label": "Modalidad",
   "format_doubles": "Dobles",
   "format_singles": "Individual",
-  "scoring_label": "Puntuación",
-  "scoring_sideout": "Saque",
-  "scoring_rally": "Rally",
   "season_label": "T{quarter} {year}",
   "season_picker": "Temporada",
   "back": "Volver",
@@ -73,7 +70,6 @@
   "scorer_first_serve": "Saca primero",
   "scorer_start": "Empezar",
   "call_hint_sideout": "Canta antes de sacar: saque · resto · servidor",
-  "call_hint_rally": "Canta antes de sacar: saque · resto",
   "call_hint_deuce": "Desde el 6–6 gana quien saque 2 de ventaja",
   "serving_line": "Saca {server} · recibe {receiver}",
   "badge_serving": "SACA",
@@ -105,5 +101,6 @@
   "partners_delta": "Elo juntos {delta}",
   "h2h_empty": "Sin rivales todavía.",
   "partners_empty": "Sin compañeros todavía.",
-  "partners_singles": "Los compañeros solo cuentan en dobles."
+  "partners_singles": "Los compañeros solo cuentan en dobles.",
+  "call_hint_singles": "Canta antes de sacar: saque · resto"
 }

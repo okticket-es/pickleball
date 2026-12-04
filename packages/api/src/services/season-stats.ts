@@ -74,7 +74,6 @@ export function seasonMatchList(season: string, viewerId: number): MatchDto[] {
       return {
         id: m.id,
         format: m.format,
-        scoring: m.scoring,
         season: m.season,
         playedAt: m.playedAt,
         sides: [

@@ -28,7 +28,7 @@ const call = (path: string, as = 0, init: RequestInit = {}) =>
   app.request(path, { ...init, headers: { cookie: cookies[as]!, 'content-type': 'application/json', ...init.headers } });
 const json = async <T>(res: Response | Promise<Response>): Promise<T> => (await res).json() as Promise<T>;
 const post = (path: string, body: unknown, as = 0) => call(path, as, { method: 'POST', body: JSON.stringify(body) });
-const DOUBLES = { format: 'doubles', scoring: 'sideout', side1: [1, 2], side2: [3, 4], score1: 7, score2: 4 };
+const DOUBLES = { format: 'doubles', side1: [1, 2], side2: [3, 4], score1: 7, score2: 4 };
 
 test('sin sesión solo responden la salud y la entrada', async () => {
   assert.equal((await app.request('/api/health')).status, 200);

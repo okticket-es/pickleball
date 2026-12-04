@@ -1,7 +1,7 @@
 // partidos: los de una temporada, y alta, corrección y borrado (las reglas, en services/match-writes)
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
-import { FORMATS, SCORINGS } from '@pickleball/contracts';
+import { FORMATS } from '@pickleball/contracts';
 import { createMatch, editMatch, MatchWriteError, removeMatch, WRITE_ERROR } from '../services/match-writes.js';
 import { seasonMatchList } from '../services/season-stats.js';
 import { idParam, seasonQuery } from './params.js';
@@ -10,7 +10,6 @@ import type { AppEnv } from '../app-env.js';
 const playerIds = z.array(z.number().int().positive()).min(1).max(2);
 const matchBody = z.object({
   format: z.enum(FORMATS),
-  scoring: z.enum(SCORINGS),
   playedAt: z.number().int().positive().optional(),
   side1: playerIds,
   side2: playerIds,

@@ -9,9 +9,6 @@
   "format_label": "Format",
   "format_doubles": "Doubles",
   "format_singles": "Singles",
-  "scoring_label": "Scoring",
-  "scoring_sideout": "Side-out",
-  "scoring_rally": "Rally",
   "season_label": "Q{quarter} {year}",
   "season_picker": "Season",
   "back": "Back",
@@ -73,7 +70,6 @@
   "scorer_first_serve": "Serves first",
   "scorer_start": "Start",
   "call_hint_sideout": "Call before serving: server · receiver · server number",
-  "call_hint_rally": "Call before serving: server · receiver",
   "call_hint_deuce": "From 6–6, the first to lead by 2 wins",
   "serving_line": "{server} serves · {receiver} receives",
   "badge_serving": "SERVING",
@@ -105,5 +101,6 @@
   "partners_delta": "Elo together {delta}",
   "h2h_empty": "No opponents yet.",
   "partners_empty": "No partners yet.",
-  "partners_singles": "Partners only count in doubles."
+  "partners_singles": "Partners only count in doubles.",
+  "call_hint_singles": "Call before serving: server · receiver"
 }

@@ -2,7 +2,7 @@
 // se recalcula repitiendo la temporada (services/ratings.ts), así una corrección arregla todo lo que vino después
 import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { defineSessionTable } from '@platform/auth';
-import { FORMATS, SCORINGS } from '@pickleball/contracts';
+import { FORMATS } from '@pickleball/contracts';
 
 export const players = sqliteTable('player', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -22,7 +22,6 @@ export const matches = sqliteTable(
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
     format: text('format', { enum: FORMATS }).notNull(),
-    scoring: text('scoring', { enum: SCORINGS }).notNull(),
     // sale de played_at (seasonOf): la repetición de una temporada lee por aquí
     season: text('season').notNull(),
     playedAt: integer('played_at').notNull(),

@@ -1,5 +1,5 @@
 // las formas que viajan entre la api y la web: respuestas y cuerpos de petición
-import type { Format, Scoring } from './match.js';
+import type { Format } from './match.js';
 
 export interface PlayerDto {
   id: number;
@@ -42,7 +42,6 @@ export interface MatchSideDto {
 export interface MatchDto {
   id: number;
   format: Format;
-  scoring: Scoring;
   season: string;
   playedAt: number;
   sides: [MatchSideDto, MatchSideDto];
@@ -93,7 +92,6 @@ export interface ProfileDto {
 
 export interface MatchBody {
   format: Format;
-  scoring: Scoring;
   playedAt?: number;
   side1: number[];
   side2: number[];

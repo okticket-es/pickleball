@@ -1,6 +1,6 @@
 // partidos con sus jugadores: lectura por temporada y escrituras en una transacción
 import { and, asc, count, desc, eq, inArray } from 'drizzle-orm';
-import { seasonOf, type Format, type Scoring } from '@pickleball/contracts';
+import { seasonOf, type Format } from '@pickleball/contracts';
 import { getDb } from '../db/connection.js';
 import { matchPlayers, matches, type Match } from '../db/schema.js';
 import { SIDE } from '../constants.js';
@@ -12,7 +12,6 @@ export interface MatchRow extends Match {
 
 export interface MatchWrite {
   format: Format;
-  scoring: Scoring;
   playedAt: number;
   side1: readonly number[];
   side2: readonly number[];
@@ -57,7 +56,6 @@ const playerLinks = (matchId: number, m: MatchWrite) => [
 
 const matchColumns = (m: MatchWrite, now: number) => ({
   format: m.format,
-  scoring: m.scoring,
   season: seasonOf(m.playedAt),
   playedAt: m.playedAt,
   score1: m.score1,

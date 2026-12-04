@@ -5,7 +5,7 @@ import { applyRally, callOf, courtOf, initialRally, isDeuce, isOver, winnerOf, t
 const play = (s: RallyState, rallies: Side[]): RallyState => rallies.reduce(applyRally, s);
 
 test('dobles con side-out: 0-0-2, cambio de saque y cruce al puntuar', () => {
-  const start = initialRally('doubles', 'sideout');
+  const start = initialRally('doubles');
   assert.deepEqual(callOf(start), [0, 0, 2]);
   const sideOut = applyRally(start, 1);
   assert.equal(sideOut.serving, 1);
@@ -20,7 +20,7 @@ test('dobles con side-out: 0-0-2, cambio de saque y cruce al puntuar', () => {
 });
 
 test('desde el 6–6 se sigue hasta sacar 2 de ventaja', () => {
-  const tied: RallyState = { ...initialRally('doubles', 'sideout'), score: [6, 6], server: 1 };
+  const tied: RallyState = { ...initialRally('doubles'), score: [6, 6], server: 1 };
   assert.equal(isDeuce(tied), true);
   const ahead = applyRally(tied, 0);
   assert.equal(isOver(ahead), false);
@@ -29,9 +29,10 @@ test('desde el 6–6 se sigue hasta sacar 2 de ventaja', () => {
   assert.equal(applyRally(done, 1), done);
 });
 
-test('rally: cada rally puntúa y quien lo gana saca', () => {
-  const s = play(initialRally('singles', 'rally'), [1, 1, 0]);
-  assert.deepEqual(s.score, [1, 2]);
+test('individual: un solo servidor, el saque pasa al primer fallo', () => {
+  const s = play(initialRally('singles'), [0, 1, 1, 0]);
+  assert.deepEqual(s.score, [1, 1]);
   assert.equal(s.serving, 0);
-  assert.deepEqual(callOf(s), [1, 2]);
+  assert.deepEqual(callOf(s), [1, 1]);
+  assert.deepEqual(courtOf(s), { serverOnRight: false, receiverSlot: 0 });
 });

@@ -1,13 +1,12 @@
 // formulario de partido: nuevo, corrección (?edit=12&season=2026-Q4) o lo que manda el marcador al terminar
-// (?from=scorer&format=doubles&scoring=sideout&side1=1,2&side2=3,4&score=7-4)
-import { FORMAT, FORMATS, SCORING, SCORINGS, type Format, type MatchDto, type Scoring } from '@pickleball/contracts';
+// (?from=scorer&format=doubles&side1=1,2&side2=3,4&score=7-4)
+import { FORMAT, FORMATS, type Format, type MatchDto } from '@pickleball/contracts';
 import { api } from '$lib/api';
 import { EMPTY_SLOTS, slotsOf, type Slots } from '$lib/slots';
 import type { PageLoad } from './$types';
 
 export interface MatchForm {
   format: Format;
-  scoring: Scoring;
   slots: Slots;
   score1: number | null;
   score2: number | null;
@@ -23,7 +22,6 @@ function fromMatch(match: MatchDto): MatchForm {
   const [one, two] = match.sides;
   return {
     format: match.format,
-    scoring: match.scoring,
     slots: slotsOf(one.players.map((p) => p.id), two.players.map((p) => p.id)),
     score1: one.score,
     score2: two.score,
@@ -36,7 +34,6 @@ function fromUrl(url: URL, meId: number): MatchForm {
   const prefilled = url.searchParams.has('side1');
   return {
     format: oneOf(FORMATS, url.searchParams.get('format'), FORMAT.doubles),
-    scoring: oneOf(SCORINGS, url.searchParams.get('scoring'), SCORING.sideout),
     slots: prefilled ? slotsOf(ids(url.searchParams.get('side1')), ids(url.searchParams.get('side2'))) : [meId, ...EMPTY_SLOTS.slice(1)],
     score1: score ? Number(score[1]) : null,
     score2: score ? Number(score[2]) : null,
