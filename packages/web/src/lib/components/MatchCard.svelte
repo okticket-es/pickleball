@@ -62,7 +62,12 @@
     flex-direction: column;
     gap: 6px;
   }
-  .match.highlighted {
+  /* el salto desde la curva de elo (#match-12) para por debajo de la cabecera fija y marca la tarjeta */
+  .match {
+    scroll-margin-top: calc(var(--appbar-h) + var(--safe-top) + 12px);
+  }
+  .match.highlighted,
+  .match:target {
     box-shadow: inset 0 0 0 2px var(--green-line), var(--shadow-card);
   }
   .when {

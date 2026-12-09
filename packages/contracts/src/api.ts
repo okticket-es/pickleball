@@ -81,6 +81,12 @@ export interface PartnerStat {
   delta: number;
 }
 
+/** un punto de la curva de elo: el rating tras un partido (null = el inicio de la temporada). */
+export interface EloPoint {
+  rating: number;
+  matchId: number | null;
+}
+
 export interface ProfileDto {
   player: PlayerDto;
   season: string;
@@ -94,7 +100,7 @@ export interface ProfileDto {
   streak: number;
   bestWinStreak: number;
   /** elo tras cada partido de la temporada, empezando por la base. */
-  series: number[];
+  series: EloPoint[];
   headToHead: OpponentStat[];
   partners: PartnerStat[];
 }

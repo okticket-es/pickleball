@@ -96,7 +96,10 @@ test('un partido mueve el elo según el margen y se puede corregir y borrar', as
 
   const profile = await json<ProfileDto>(call('/api/players/3/profile'));
   assert.equal(profile.rank, 1);
-  assert.deepEqual(profile.series, [1000, 1040]);
+  assert.deepEqual(profile.series, [
+    { rating: 1000, matchId: null },
+    { rating: 1040, matchId: id },
+  ]);
   assert.deepEqual(profile.partners.map((p) => [p.player.shortName, p.wins, p.delta]), [['Marta G.', 1, 40]]);
   assert.deepEqual(profile.headToHead.map((h) => h.last), [
     { won: true, own: 7, opponent: 4, playedAt: profile.headToHead[0]!.last.playedAt },

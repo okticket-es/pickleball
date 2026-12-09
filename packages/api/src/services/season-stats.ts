@@ -150,7 +150,7 @@ export function profile(playerId: number, season: string, format: Format): Profi
     wins: results.filter((r) => r.won).length,
     losses: results.filter((r) => !r.won).length,
     ...streaks(results.map((r) => r.won)),
-    series: [ELO_BASE, ...(series.get(playerId) ?? [])],
+    series: [{ rating: ELO_BASE, matchId: null }, ...(series.get(playerId) ?? [])],
     headToHead: [...headToHead.values()].filter((s) => s.player).sort(byGames),
     partners: format === FORMAT.doubles ? [...partners.values()].filter((s) => s.player).sort(byGames) : [],
   };

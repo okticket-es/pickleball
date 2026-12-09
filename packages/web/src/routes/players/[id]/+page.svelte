@@ -4,6 +4,7 @@
   import { FORMAT, type Format } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
+  import EloChart from '$lib/components/EloChart.svelte';
   import MatchCard from '$lib/components/MatchCard.svelte';
   import SeasonPicker from '$lib/components/SeasonPicker.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
@@ -15,7 +16,6 @@
 
   let { data } = $props();
 
-  const CHART = { width: 326, height: 76, pad: 6 };
   type Tab = 'h2h' | 'partners';
   let tab = $state<Tab>('h2h');
 
@@ -25,21 +25,6 @@
   const streak = $derived(
     p.streak > 0 ? m.streak_wins({ n: p.streak }) : p.streak < 0 ? m.streak_losses({ n: -p.streak }) : '—',
   );
-
-  const chart = $derived.by(() => {
-    const [lo, hi] = [Math.min(...p.series), Math.max(...p.series)];
-    const span = hi - lo || 1;
-    const x = (i: number) => (p.series.length > 1 ? (i * CHART.width) / (p.series.length - 1) : CHART.width / 2);
-    const y = (v: number) => CHART.height - CHART.pad - ((v - lo) * (CHART.height - 2 * CHART.pad)) / span;
-    const points = p.series.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
-    return {
-      line: points.join(' '),
-      area: `0,${CHART.height} ${points.join(' ')} ${CHART.width},${CHART.height}`,
-      base: y(p.series[0]!).toFixed(1),
-      last: { x: x(p.series.length - 1).toFixed(1), y: y(p.rating).toFixed(1) },
-      change: p.rating - p.series[0]!,
-    };
-  });
 
   const setFormat = (format: Format) => setSearchParams({ format });
   const playerHref = (id: number) => `/players/${id}?season=${p.season}&format=${p.format}`;
@@ -95,24 +80,7 @@
     </div>
   </div>
 
-  <div class="card chart">
-    <div class="chart-head">
-      <span class="label">{m.elo_chart()}</span>
-      <span class:up={chart.change > 0} class:down={chart.change < 0} class="change">{signedDelta(chart.change)}</span>
-    </div>
-    <svg
-      viewBox="0 0 {CHART.width} {CHART.height}"
-      width="100%"
-      height={CHART.height}
-      role="img"
-      aria-label={m.elo_chart_aria({ from: p.series[0]!, to: p.rating, count: p.series.length - 1 })}
-    >
-      <line x1="0" y1={chart.base} x2={CHART.width} y2={chart.base} class="base" />
-      <polygon points={chart.area} class="area" />
-      <polyline points={chart.line} class="line" />
-      <circle cx={chart.last.x} cy={chart.last.y} r="4.5" class="dot" />
-    </svg>
-  </div>
+  <EloChart series={p.series} matches={data.matches} playerId={p.player.id} />
 
   <Segmented
     label={m.nav_profile()}
@@ -216,41 +184,6 @@
   }
   .up {
     color: var(--green-ink);
-  }
-  .down {
-    color: var(--red-ink);
-  }
-  .chart {
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .chart-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-  }
-  .change {
-    font-size: 12px;
-    font-weight: 700;
-  }
-  .base {
-    stroke: var(--line-strong);
-    stroke-dasharray: 3 4;
-  }
-  .area {
-    fill: var(--green-soft);
-  }
-  .line {
-    fill: none;
-    stroke: var(--green-line);
-    stroke-width: 2.5;
-    stroke-linejoin: round;
-    stroke-linecap: round;
-  }
-  .dot {
-    fill: var(--navy);
   }
   .stats {
     list-style: none;

@@ -130,5 +130,10 @@
   "elo_example_strong": "Fuerte",
   "elo_example_weak": "Flojo",
   "elo_example_rival": "Cada rival",
-  "profile_matches_title": "Partidos de la temporada"
+  "profile_matches_title": "Partidos de la temporada",
+  "elo_point_start": "Inicio de temporada · {rating}",
+  "elo_point_match": "{score} contra {rivals}",
+  "elo_point_partner": "con {partner}",
+  "elo_point_open": "Ver partido",
+  "elo_chart_hint": "Pasa por encima de un punto o tócalo para ver qué partido lo movió; con el teclado, usa las flechas."
 }

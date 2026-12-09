@@ -130,5 +130,10 @@
   "elo_example_strong": "Strong",
   "elo_example_weak": "Weak",
   "elo_example_rival": "Each rival",
-  "profile_matches_title": "This season's matches"
+  "profile_matches_title": "This season's matches",
+  "elo_point_start": "Season start · {rating}",
+  "elo_point_match": "{score} vs {rivals}",
+  "elo_point_partner": "with {partner}",
+  "elo_point_open": "See match",
+  "elo_chart_hint": "Hover or tap a point to see which match moved it; on a keyboard, use the arrow keys."
 }

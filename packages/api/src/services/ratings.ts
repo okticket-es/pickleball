@@ -1,7 +1,7 @@
 // elo de una temporada y modalidad: se repiten sus partidos en orden desde la base (t#803; no se guarda, así una
 // corrección o un cambio de regla arreglan todo lo que vino después). la regla, en @pickleball/contracts (elo.ts).
 // cacheado por temporada y modalidad hasta la siguiente escritura
-import { ELO_BASE, matchElo, type Format, type SideElo } from '@pickleball/contracts';
+import { ELO_BASE, matchElo, type EloPoint, type Format, type SideElo } from '@pickleball/contracts';
 import { seasonMatches, type MatchRow } from '../queries/matches.js';
 
 export interface SideOutcome extends SideElo {
@@ -18,8 +18,8 @@ export interface SeasonReplay {
   matches: MatchRow[];
   ratings: Map<number, number>;
   outcomes: Map<number, MatchOutcome>;
-  /** elo de cada jugador tras cada uno de sus partidos. */
-  series: Map<number, number[]>;
+  /** elo de cada jugador tras cada uno de sus partidos, con el partido que lo movió. */
+  series: Map<number, EloPoint[]>;
 }
 
 const cache = new Map<string, SeasonReplay>();
@@ -27,7 +27,7 @@ const cache = new Map<string, SeasonReplay>();
 function replay(rows: MatchRow[]): SeasonReplay {
   const ratings = new Map<number, number>();
   const outcomes = new Map<number, MatchOutcome>();
-  const series = new Map<number, number[]>();
+  const series = new Map<number, EloPoint[]>();
   const ratingOf = (id: number): number => ratings.get(id) ?? ELO_BASE;
   rows.forEach((m) => {
     const sides = [m.side1, m.side2];
@@ -44,7 +44,7 @@ function replay(rows: MatchRow[]): SeasonReplay {
       ids.forEach((id, i) => {
         const next = before[s]![i]! + elo.sides[s]!.deltas[i]!;
         ratings.set(id, next);
-        series.set(id, [...(series.get(id) ?? []), next]);
+        series.set(id, [...(series.get(id) ?? []), { rating: next, matchId: m.id }]);
       }),
     );
   });
