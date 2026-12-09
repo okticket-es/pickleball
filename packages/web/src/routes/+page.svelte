@@ -68,9 +68,12 @@
   {/if}
 
   <p class="meta">
-    {current
-      ? m.standings_meta({ date: dayMonth(seasonEnd(standings.season)), count: standings.matchCount })
-      : m.standings_meta_closed({ count: standings.matchCount })}
+    <span>
+      {current
+        ? m.standings_meta({ date: dayMonth(seasonEnd(standings.season)), count: standings.matchCount })
+        : m.standings_meta_closed({ count: standings.matchCount })}
+    </span>
+    <a href="/elo">{m.elo_how()}</a>
   </p>
 
   {#if standings.rows.length === 0}
@@ -145,8 +148,16 @@
   .meta {
     margin: 0;
     padding: 0 4px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
     font-size: 12px;
     color: var(--ink-soft);
+  }
+  .meta a {
+    font-weight: 700;
+    color: var(--green-ink);
+    white-space: nowrap;
   }
   .rows {
     list-style: none;

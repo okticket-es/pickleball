@@ -31,6 +31,10 @@ export const formatLabel = (format: Format): string =>
 
 export const percent = (fraction: number): string => m.percent({ value: Math.round(PERCENT * fraction) });
 
+/** 0,64 o 0.64 según el idioma: los números de la cuenta del elo. */
+export const decimal = (value: number): string =>
+  new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+
 export const winRate = (wins: number, losses: number): string => percent(wins + losses ? wins / (wins + losses) : 0);
 
 export const dayMonth = (date: Date | number): string =>

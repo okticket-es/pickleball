@@ -1,18 +1,25 @@
 <!-- partidos de la temporada (pestaña): la actual con su progreso, las cerradas con su podio, y cada partido con su elo -->
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { replaceState } from '$app/navigation';
+  import { page } from '$app/state';
   import { FORMATS, parseSeason, type MatchDto } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
   import Delta from '$lib/components/Delta.svelte';
+  import EloBreakdown from '$lib/components/EloBreakdown.svelte';
+  import Toast from '$lib/components/Toast.svelte';
   import Fab from '$lib/components/Fab.svelte';
   import SeasonPicker from '$lib/components/SeasonPicker.svelte';
   import {
     daysLeft,
     dayMonth,
+    firstNames,
     formatLabel,
     nextSeasonStart,
     percent,
     seasonEnd,
     seasonLabel,
+    signedDelta,
     when,
   } from '$lib/format';
   import * as m from '$lib/paraglide/messages';
@@ -29,6 +36,25 @@
     return Math.min(PERCENT_DONE, Math.max(0, ((Date.now() - start) / (end - start)) * PERCENT_DONE));
   });
   const podiums = $derived(FORMATS.map((f) => ({ format: f, rows: season.podium[f] })).filter((p) => p.rows.length));
+
+  // recién guardado (?saved=12, desde el formulario o el marcador): aviso con lo que movió y la tarjeta resaltada.
+  // el parámetro se quita de la url sin recargar, para que volver o recargar no lo repita
+  const savedId = Number(page.url.searchParams.get('saved')) || null;
+  let toastOpen = $state(savedId !== null);
+  let explained = $state<number | null>(null);
+  const saved = $derived(data.matches.find((match) => match.id === savedId));
+  const sideNames = (match: MatchDto): [string, string] => [
+    firstNames(match.sides[0].players.map((p) => p.name)),
+    firstNames(match.sides[1].players.map((p) => p.name)),
+  ];
+
+  onMount(() => {
+    if (savedId === null) return;
+    document.getElementById(`match-${savedId}`)?.scrollIntoView({ block: 'center' });
+    const url = new URL(page.url);
+    url.searchParams.delete('saved');
+    replaceState(url, page.state);
+  });
 
   // ganaron y aun así perdieron elo: el resultado se quedó por debajo de lo esperado
   const upset = (match: MatchDto) => match.sides.find((s, i) => s.score > match.sides[1 - i]!.score && s.delta < 0);
@@ -74,7 +100,7 @@
     <ul class="matches">
       {#each data.matches as match (match.id)}
         {@const surprise = upset(match)}
-        <li class="card match">
+        <li class="card match" id="match-{match.id}" class:just-saved={match.id === savedId}>
           <div class="match-head">
             <span class="chip">{formatLabel(match.format)}</span>
             <span class="soft-ink">{when(match.playedAt)}</span>
@@ -92,10 +118,30 @@
           {/if}
           <div class="match-foot">
             <span>{m.recorded_by({ name: match.recordedBy.shortName })}</span>
-            {#if match.canEdit}
-              <a href="/matches/new?edit={match.id}&season={match.season}">{m.edit()}</a>
-            {/if}
+            <span class="foot-actions">
+              <button
+                type="button"
+                aria-expanded={explained === match.id}
+                onclick={() => (explained = explained === match.id ? null : match.id)}
+              >
+                {explained === match.id ? m.hide_calculation() : m.show_calculation()}
+              </button>
+              {#if match.canEdit}
+                <a href="/matches/new?edit={match.id}&season={match.season}">{m.edit()}</a>
+              {/if}
+            </span>
           </div>
+          {#if explained === match.id}
+            <div class="explain">
+              <EloBreakdown
+                names={sideNames(match)}
+                scores={[match.sides[0].score, match.sides[1].score]}
+                expected1={match.sides[0].expected}
+                delta1={match.sides[0].delta}
+              />
+              <a href="/elo">{m.elo_how()}</a>
+            </div>
+          {/if}
         </li>
       {/each}
     </ul>
@@ -103,6 +149,13 @@
 </main>
 
 <Fab />
+
+{#if toastOpen && saved}
+  <Toast ondone={() => (toastOpen = false)}>
+    <strong>{m.match_saved()}</strong>
+    <span>{sideNames(saved).map((name, i) => `${signedDelta(saved.sides[i]!.delta)} ${name}`).join(' · ')}</span>
+  </Toast>
+{/if}
 
 <style>
   .season {
@@ -212,8 +265,29 @@
     font-size: 11px;
     color: var(--ink-soft);
   }
-  .match-foot a {
+  .match.just-saved {
+    box-shadow: inset 0 0 0 2px var(--green-line), var(--shadow-card);
+  }
+  .foot-actions {
+    display: flex;
+    gap: 14px;
+  }
+  .match-foot a,
+  .match-foot button,
+  .explain a {
+    border: 0;
+    padding: 0;
+    background: none;
+    font-size: 11px;
     font-weight: 700;
     color: var(--green-ink);
+  }
+  .explain {
+    padding: 10px 12px;
+    border-radius: var(--radius-s);
+    background: var(--mist);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
 </style>

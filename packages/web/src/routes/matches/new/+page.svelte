@@ -8,17 +8,18 @@
     eloDelta,
     expectedScore,
     matchError,
-    resultScore,
     seasonOf,
     teamRating,
     type Format,
     type MatchError,
   } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
+  import EloBreakdown from '$lib/components/EloBreakdown.svelte';
+  import Icon from '$lib/components/Icon.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import TeamPicker from '$lib/components/TeamPicker.svelte';
   import { api, ApiError } from '$lib/api';
-  import { firstNames, percent, signedDelta, when } from '$lib/format';
+  import { firstNames, when } from '$lib/format';
   import { clearScorer } from '$lib/scorer-store';
   import { sidesOf } from '$lib/slots';
   import * as m from '$lib/paraglide/messages';
@@ -70,21 +71,11 @@
     if (rule || data.editing || score1 === null || score2 === null) return null;
     const rating = (ids: number[]) => teamRating(ids.map((id) => data.ratings[format][id] ?? ELO_BASE));
     const [r1, r2] = [rating(sides[0]), rating(sides[1])];
-    const expected1 = expectedScore(r1, r2);
-    const delta = eloDelta(r1, r2, score1, score2);
-    const favourite = expected1 >= 0.5 ? 0 : 1;
-    const result1 = resultScore(score1, score2);
     return {
-      line: m.elo_preview({
-        names: namesOf(sides[favourite]),
-        expected: percent(favourite === 0 ? expected1 : 1 - expected1),
-        score: favourite === 0 ? `${score1}–${score2}` : `${score2}–${score1}`,
-        result: percent(favourite === 0 ? result1 : 1 - result1),
-      }),
-      sides: [
-        { delta, names: namesOf(sides[0]) },
-        { delta: -delta, names: namesOf(sides[1]) },
-      ],
+      names: [namesOf(sides[0]), namesOf(sides[1])] as [string, string],
+      scores: [score1, score2] as [number, number],
+      expected1: expectedScore(r1, r2),
+      delta1: eloDelta(r1, r2, score1, score2),
     };
   });
 
@@ -167,7 +158,7 @@
       <p class="error" role="alert">{ERRORS[rule]?.()}</p>
     {/if}
     <details class="more">
-      <summary>{m.more_options()} · {m.played_at_label()}: {whenSummary}</summary>
+      <summary>{m.more_options()} · {m.played_at_label()}: {whenSummary} <Icon name="chevron" size={14} stroke={2.4} /></summary>
       <label class="when">
         <span class="label">{m.played_at_label()}</span>
         <input type="datetime-local" bind:value={playedAt} required />
@@ -176,14 +167,8 @@
   </div>
 
   {#if preview}
-    <div class="preview" aria-live="polite">
-      <span class="preview-line">{preview.line}</span>
-      {#each preview.sides as side, i (i)}
-        <span class="preview-side">
-          <span class:up={side.delta > 0} class:down={side.delta < 0}>{signedDelta(side.delta)}</span>
-          {side.names}
-        </span>
-      {/each}
+    <div class="preview card-navy" aria-live="polite">
+      <EloBreakdown dark {...preview} />
     </div>
   {/if}
 
@@ -237,10 +222,15 @@
     min-height: var(--touch);
     display: flex;
     align-items: center;
+    gap: 4px;
+    list-style: none;
     font-size: 13px;
     font-weight: 600;
     color: var(--ink-soft);
     cursor: pointer;
+  }
+  .more[open] summary :global(svg) {
+    transform: rotate(180deg);
   }
   .when input {
     height: var(--touch);
@@ -257,29 +247,8 @@
     color: var(--red-ink);
   }
   .preview {
-    border-radius: var(--radius-m);
-    background: var(--navy);
-    color: var(--paper);
     padding: 12px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .preview-line {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--on-dark-soft);
-  }
-  .preview-side {
-    font-size: 14px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-  .up {
-    color: var(--green);
-  }
-  .down {
-    color: var(--red-soft);
+    --breakdown-soft: var(--on-dark-soft);
   }
   .actions {
     display: flex;

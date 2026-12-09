@@ -1,5 +1,5 @@
 <!-- barra inferior, en toda la app salvo /login: las cuatro pestañas. una pantalla que cuelga de otra deja marcada
-     su pestaña (registrar partido → partidos; el perfil de otro → clasificación, de donde se abre) -->
+     su pestaña (registrar partido → partidos; el perfil de otro y la explicación del elo → clasificación) -->
 <script lang="ts">
   import { page } from '$app/state';
   import Icon, { type IconName } from './Icon.svelte';
@@ -13,7 +13,7 @@
       href: '/',
       icon: 'trophy',
       label: m.nav_standings(),
-      match: (p) => p === '/' || (p.startsWith('/players/') && p !== mine),
+      match: (p) => p === '/' || p === '/elo' || (p.startsWith('/players/') && p !== mine),
     },
     { href: '/matches', icon: 'list', label: m.nav_matches(), match: (p) => p.startsWith('/matches') },
     { href: '/scorer', icon: 'paddle', label: m.nav_scorer(), match: (p) => p.startsWith('/scorer') },

@@ -109,5 +109,19 @@
   "show_all_players": "Show all (+{count})",
   "no_player_found": "Nobody by that name.",
   "more_options": "More options",
-  "when_now": "now"
+  "when_now": "now",
+  "match_saved": "Match saved",
+  "show_calculation": "Show calculation",
+  "hide_calculation": "Hide calculation",
+  "elo_formula": "{name}'s change: {k} × ({result} − {expected}) per player",
+  "elo_how": "How is Elo calculated?",
+  "elo_title": "How Elo is calculated",
+  "elo_intro": "Each season (a quarter) everyone starts at {base} points. Doubles and singles have separate standings.",
+  "elo_expected": "Before each match, each side's chance of winning comes from its Elo; in doubles it's the pair's average. With a {gap}-point edge, the favourite wins {pct} of the time.",
+  "elo_result": "The score counts by margin: 7–0 is a full win ({full}), 7–5 or 9–7 counts as {narrow}, and losing 5–7 as {loss}.",
+  "elo_change": "Each player gains or loses {k} × (what the score counted as − what was expected), and one side's gain is the other's loss. Win by less than expected and you can lose a point or two.",
+  "elo_recalc": "Editing or deleting a match recalculates the whole season.",
+  "elo_example_title": "Example: favourites at {favourites} against rivals at {underdogs} (the favourites win {pct} of the time)",
+  "elo_example_score": "Favourites' score",
+  "elo_example_change": "Favourites' change"
 }
