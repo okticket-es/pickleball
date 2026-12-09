@@ -1,13 +1,17 @@
 // elo de una temporada y modalidad: se repiten sus partidos en orden desde la base (t#803; no se guarda, así una
-// corrección arregla todo lo que vino después). cacheado por temporada y modalidad hasta la siguiente escritura
-import { ELO_BASE, eloDelta, expectedScore, teamRating, type Format } from '@pickleball/contracts';
+// corrección o un cambio de regla arreglan todo lo que vino después). la regla, en @pickleball/contracts (elo.ts).
+// cacheado por temporada y modalidad hasta la siguiente escritura
+import { ELO_BASE, matchElo, type Format, type SideElo } from '@pickleball/contracts';
 import { seasonMatches, type MatchRow } from '../queries/matches.js';
 
+export interface SideOutcome extends SideElo {
+  /** elo de cada jugador antes del partido. */
+  before: number[];
+}
+
 export interface MatchOutcome {
-  /** cambio de cada jugador del lado 1; el lado 2 recibe el opuesto. */
-  delta: number;
-  /** probabilidad de ganar que tenía el lado 1. */
-  expected: number;
+  multiplier: number;
+  sides: [SideOutcome, SideOutcome];
 }
 
 export interface SeasonReplay {
@@ -25,18 +29,24 @@ function replay(rows: MatchRow[]): SeasonReplay {
   const outcomes = new Map<number, MatchOutcome>();
   const series = new Map<number, number[]>();
   const ratingOf = (id: number): number => ratings.get(id) ?? ELO_BASE;
-  const apply = (ids: number[], delta: number): void =>
-    ids.forEach((id) => {
-      const next = ratingOf(id) + delta;
-      ratings.set(id, next);
-      series.set(id, [...(series.get(id) ?? []), next]);
-    });
   rows.forEach((m) => {
-    const [r1, r2] = [teamRating(m.side1.map(ratingOf)), teamRating(m.side2.map(ratingOf))];
-    const delta = eloDelta(r1, r2, m.score1, m.score2);
-    outcomes.set(m.id, { delta, expected: expectedScore(r1, r2) });
-    apply(m.side1, delta);
-    apply(m.side2, -delta);
+    const sides = [m.side1, m.side2];
+    const before = sides.map((ids) => ids.map(ratingOf));
+    const elo = matchElo(before[0]!, before[1]!, m.score1, m.score2);
+    outcomes.set(m.id, {
+      multiplier: elo.multiplier,
+      sides: [
+        { ...elo.sides[0], before: before[0]! },
+        { ...elo.sides[1], before: before[1]! },
+      ],
+    });
+    sides.forEach((ids, s) =>
+      ids.forEach((id, i) => {
+        const next = before[s]![i]! + elo.sides[s]!.deltas[i]!;
+        ratings.set(id, next);
+        series.set(id, [...(series.get(id) ?? []), next]);
+      }),
+    );
   });
   return { matches: rows, ratings, outcomes, series };
 }
@@ -49,6 +59,13 @@ export function seasonReplay(season: string, format: Format): SeasonReplay {
   const fresh = replay(seasonMatches(season, format));
   cache.set(key, fresh);
   return fresh;
+}
+
+/** cuánto movió un partido el elo de uno de sus jugadores (0 si no jugó). */
+export function playerDelta(match: MatchRow, outcome: MatchOutcome | undefined, playerId: number): number {
+  const side = match.side1.includes(playerId) ? 0 : 1;
+  const index = (side === 0 ? match.side1 : match.side2).indexOf(playerId);
+  return index < 0 ? 0 : (outcome?.sides[side].deltas[index] ?? 0);
 }
 
 /** tras crear, corregir o borrar un partido. */

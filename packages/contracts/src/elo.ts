@@ -1,27 +1,56 @@
-// elo por resultado (t#803, decisión de juan): el marcador cuenta como una fracción de victoria según el margen
-// (0,5 ± 0,5 × margen / 7) y el cambio es k × (resultado − esperado), de suma cero entre los dos lados.
-// un favorito que gana por poco puede perder uno o dos puntos, como en dupr. en dobles, la media del equipo
-import { TARGET_POINTS } from './match.js';
+// elo de pickleball (t#803; reglas de juan del 09/12). en un partido, cada jugador:
+// - espera ganar según SU elo frente a la media de los rivales (en dobles, el compañero no cuenta para lo esperado)
+// - gana 1 o pierde 0, como el elo clásico, así que quien gana nunca pierde puntos
+// - y el margen multiplica el cambio con el factor de margin of victory de fivethirtyeight (sus modelos de nfl y nba):
+//   ln(margen + 1), con rendimientos decrecientes, normalizado para que la victoria más ajustada posible (por 2) valga
+//   ×1 y corregido por la ventaja de elo del ganador (2,2 / (ventaja × 0,001 + 2,2)): la paliza del favorito cuenta
+//   menos y la del tapado más, lo que evita que los favoritos se inflen.
+// cambio = K × factor × (resultado − esperado). no es de suma cero: cada uno se mide con los rivales por su cuenta
+import { WIN_BY } from './match.js';
 
 export const ELO_BASE = 1000;
-export const ELO_K = 32;
+export const ELO_K = 64;
 const ELO_SCALE = 400;
-const DRAW = 0.5;
+const MOV_DAMPING = 2.2;
+const MOV_DAMPING_PER_POINT = 0.001;
+// la corrección deja de tener sentido (y divide por cero) con ventajas de miles de puntos: se acota
+const MAX_EDGE = 1000;
 
 /** probabilidad de que gane quien tiene `rating` frente a `opponent`. */
 export const expectedScore = (rating: number, opponent: number): number =>
   1 / (1 + 10 ** ((opponent - rating) / ELO_SCALE));
 
-/** lo que vale el marcador para el lado 1: 7–0 = 1, 7–5 o 9–7 ≈ 0,64, 5–7 ≈ 0,36. */
-export function resultScore(score1: number, score2: number): number {
-  const margin = Math.min(Math.abs(score1 - score2), TARGET_POINTS);
-  return DRAW + (Math.sign(score1 - score2) * DRAW * margin) / TARGET_POINTS;
-}
-
-/** rating de un lado: la media de sus jugadores. */
+/** media de un lado (en individual, el propio rating). */
 export const teamRating = (ratings: readonly number[]): number =>
   ratings.reduce((sum, r) => sum + r, 0) / ratings.length;
 
-/** cambio de elo de cada jugador del lado 1; el lado 2 recibe el opuesto. */
-export const eloDelta = (rating1: number, rating2: number, score1: number, score2: number): number =>
-  Math.round(ELO_K * (resultScore(score1, score2) - expectedScore(rating1, rating2))) || 0;
+/** factor del margen: ×1 si se gana por 2, ~×1,9 con un 7–0; menos si ganó el favorito (`winnerEdge` > 0), más si el tapado. */
+export function marginMultiplier(margin: number, winnerEdge: number): number {
+  const mov = Math.log(Math.max(margin, WIN_BY) + 1) / Math.log(WIN_BY + 1);
+  const edge = Math.max(-MAX_EDGE, Math.min(MAX_EDGE, winnerEdge));
+  return (mov * MOV_DAMPING) / (edge * MOV_DAMPING_PER_POINT + MOV_DAMPING);
+}
+
+export interface SideElo {
+  /** probabilidad de ganar de cada jugador (su elo frente a la media de los rivales). */
+  expected: number[];
+  /** cambio de elo de cada jugador, en el orden de sus ratings. */
+  deltas: number[];
+}
+
+export interface MatchElo {
+  multiplier: number;
+  sides: [SideElo, SideElo];
+}
+
+/** lo que mueve un partido: los ratings de cada lado ANTES de jugarlo y el marcador. */
+export function matchElo(side1: readonly number[], side2: readonly number[], score1: number, score2: number): MatchElo {
+  const [avg1, avg2] = [teamRating(side1), teamRating(side2)];
+  const won1 = score1 > score2;
+  const multiplier = marginMultiplier(Math.abs(score1 - score2), won1 ? avg1 - avg2 : avg2 - avg1);
+  const side = (ratings: readonly number[], rivals: number, won: boolean): SideElo => {
+    const expected = ratings.map((r) => expectedScore(r, rivals));
+    return { expected, deltas: expected.map((e) => Math.round(ELO_K * multiplier * (Number(won) - e)) || 0) };
+  };
+  return { multiplier, sides: [side(side1, avg2, won1), side(side2, avg1, !won1)] };
+}

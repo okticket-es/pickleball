@@ -5,21 +5,19 @@
   import {
     ELO_BASE,
     FORMAT,
-    eloDelta,
-    expectedScore,
+    matchElo,
     matchError,
     seasonOf,
-    teamRating,
     type Format,
     type MatchError,
   } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
-  import EloBreakdown from '$lib/components/EloBreakdown.svelte';
+  import EloBreakdown, { type BreakdownSide } from '$lib/components/EloBreakdown.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import TeamPicker from '$lib/components/TeamPicker.svelte';
   import { api, ApiError } from '$lib/api';
-  import { firstNames, when } from '$lib/format';
+  import { when } from '$lib/format';
   import { clearScorer } from '$lib/scorer-store';
   import { sidesOf } from '$lib/slots';
   import * as m from '$lib/paraglide/messages';
@@ -65,18 +63,18 @@
   );
   const scored = $derived(score1 !== null && score2 !== null);
   const byId = $derived(new Map(players.map((p) => [p.id, p])));
-  const namesOf = (ids: number[]) => firstNames(ids.map((id) => byId.get(id)?.name ?? ''));
 
   const preview = $derived.by(() => {
     if (rule || data.editing || score1 === null || score2 === null) return null;
-    const rating = (ids: number[]) => teamRating(ids.map((id) => data.ratings[format][id] ?? ELO_BASE));
-    const [r1, r2] = [rating(sides[0]), rating(sides[1])];
-    return {
-      names: [namesOf(sides[0]), namesOf(sides[1])] as [string, string],
-      scores: [score1, score2] as [number, number],
-      expected1: expectedScore(r1, r2),
-      delta1: eloDelta(r1, r2, score1, score2),
-    };
+    const before = sides.map((ids) => ids.map((id) => data.ratings[format][id] ?? ELO_BASE));
+    const elo = matchElo(before[0]!, before[1]!, score1, score2);
+    const side = (s: 0 | 1, score: number): BreakdownSide => ({
+      names: sides[s].map((id) => byId.get(id)?.shortName ?? ''),
+      score,
+      before: before[s]!,
+      ...elo.sides[s],
+    });
+    return { sides: [side(0, score1), side(1, score2)] as [BreakdownSide, BreakdownSide], multiplier: elo.multiplier };
   });
 
   function toLocalInput(ms: number): string {

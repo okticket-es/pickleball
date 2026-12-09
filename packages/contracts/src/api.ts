@@ -38,10 +38,12 @@ export interface StandingsDto {
 export interface MatchSideDto {
   players: PlayerDto[];
   score: number;
-  /** cambio de elo de cada jugador del lado por este partido. */
-  delta: number;
-  /** probabilidad de ganar que tenía el lado antes del partido. */
-  expected: number;
+  /** elo de cada jugador antes del partido, en el orden de `players`. */
+  before: number[];
+  /** probabilidad de ganar de cada jugador (su elo frente a la media de los rivales). */
+  expected: number[];
+  /** cambio de elo de cada jugador por este partido. */
+  deltas: number[];
 }
 
 export interface MatchDto {
@@ -50,6 +52,8 @@ export interface MatchDto {
   season: string;
   playedAt: number;
   sides: [MatchSideDto, MatchSideDto];
+  /** factor del margen (×1 si se gana por 2), ya corregido por la ventaja de elo del ganador. */
+  multiplier: number;
   recordedBy: PlayerDto;
   canEdit: boolean;
 }

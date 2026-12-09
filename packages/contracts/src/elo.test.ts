@@ -1,24 +1,37 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { eloDelta, expectedScore, resultScore, teamRating } from './elo.js';
+import { ELO_K, expectedScore, marginMultiplier, matchElo } from './elo.js';
 
-// el ejemplo con el que juan eligió la regla: lucía y juan (1164 de media) contra carlos y marta (1090)
-const FAVOURITES = teamRating([1186, 1142]);
-const UNDERDOGS = teamRating([1109, 1071]);
+const deltas = (a: number[], b: number[], s1: number, s2: number) => matchElo(a, b, s1, s2).sides.map((s) => s.deltas);
 
-test('el margen decide el cambio, también para el favorito', () => {
-  assert.equal(Math.round(100 * expectedScore(FAVOURITES, UNDERDOGS)), 60);
-  const cases: [number, number, number][] = [[7, 5, 1], [7, 3, 6], [7, 0, 13], [9, 7, 1], [5, 7, -8], [0, 7, -19]];
-  cases.forEach(([a, b, delta]) => assert.equal(eloDelta(FAVOURITES, UNDERDOGS, a, b), delta, `${a}-${b}`));
+test('partido igualado: la victoria por 2 vale K / 2 y el margen multiplica con rendimientos decrecientes', () => {
+  const even = [1000, 1000];
+  assert.deepEqual(deltas(even, even, 7, 5), [[32, 32], [-32, -32]]);
+  assert.deepEqual(deltas(even, even, 9, 7), [[32, 32], [-32, -32]]);
+  assert.deepEqual(deltas(even, even, 7, 3), [[47, 47], [-47, -47]]);
+  assert.deepEqual(deltas(even, even, 7, 0), [[61, 61], [-61, -61]]);
 });
 
-test('un favorito claro que gana 7–5 pierde puntos', () => {
-  assert.ok(eloDelta(1164, 946, 7, 5) < 0);
+test('cada jugador con su propio elo frente a la media de los rivales (el ejemplo de juan)', () => {
+  // ana 1300 y pablo 900 contra dos de 1100: parejas iguales de media, pero ana esperaba ganar un 76 % y pablo un 24 %
+  assert.deepEqual(deltas([1300, 900], [1100, 1100], 7, 5), [[15, 49], [-32, -32]]);
 });
 
-test('el resultado es simétrico y acotado', () => {
-  assert.equal(resultScore(7, 0), 1);
-  assert.equal(resultScore(0, 7), 0);
-  assert.equal(resultScore(9, 7), resultScore(7, 5));
-  assert.equal(resultScore(7, 4) + resultScore(4, 7), 1);
+test('quien gana nunca pierde puntos, ni siendo muy favorito y ganando por la mínima', () => {
+  const [winners] = deltas([1400, 1300], [900, 950], 7, 5);
+  winners!.forEach((d) => assert.ok(d >= 0, String(d)));
+});
+
+test('la corrección de fivethirtyeight: la misma paliza cuenta más si la da el tapado', () => {
+  assert.equal(marginMultiplier(2, 0), 1);
+  assert.ok(marginMultiplier(5, -150) > marginMultiplier(5, 0));
+  assert.ok(marginMultiplier(5, 150) < marginMultiplier(5, 0));
+  assert.ok(Number.isFinite(marginMultiplier(7, -5000)));
+});
+
+test('individual: el mismo cálculo con un jugador por lado', () => {
+  // ganó el favorito por 100: el factor baja a 2,2 / 2,3
+  const change = Math.round(ELO_K * marginMultiplier(2, 100) * (1 - expectedScore(1100, 1000)));
+  assert.equal(change, 22);
+  assert.deepEqual(deltas([1100], [1000], 7, 5), [[change], [-change]]);
 });

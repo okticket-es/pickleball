@@ -16,8 +16,10 @@ https://pickleball.ia.okticket.io. diseño original: https://claude.ai/artifact/
 
 - el elo no se guarda: `services/ratings.ts` repite la temporada desde 1000 en cada lectura (cacheado hasta la
   siguiente escritura). una corrección o un borrado arregla todo lo posterior
-- elo por resultado (decisión de juan): resultado = 0,5 ± 0,5 × margen / 7, cambio = 32 × (resultado − esperado). un
-  favorito que gana por poco puede perder puntos. dobles: media del equipo
+- elo (decisiones de juan, 09/12; regla en `contracts/src/elo.ts`): cada jugador espera ganar según SU elo frente a la
+  media de los rivales (el compañero no cuenta), gana 1 o pierde 0 y el cambio es 64 × factor × (resultado − esperado).
+  factor = el margin of victory de fivethirtyeight: ln(margen + 1) / ln(3) (×1 al ganar por 2, ×1,89 con 7–0) ×
+  2,2 / (ventaja de elo del ganador × 0,001 + 2,2). quien gana nunca pierde puntos; no es de suma cero
 - temporada = trimestre natural en hora de madrid (`2026-Q4`); dobles e individual llevan elo aparte
 - entrada solo con google, cuentas verificadas de okticket.es (cliente oauth interno del proyecto `ia01-515710`)
 - un partido lo pueden corregir o borrar quien lo registró y quienes jugaron

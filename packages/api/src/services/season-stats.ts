@@ -17,15 +17,15 @@ import {
 } from '@pickleball/contracts';
 import { listPlayers, toPlayerDto } from '../queries/players.js';
 import { seasonCounts, seasonMatches, type MatchRow } from '../queries/matches.js';
-import { seasonReplay } from './ratings.js';
+import { playerDelta, seasonReplay } from './ratings.js';
 import { DAY_MS, PODIUM_SIZE, RECENT_DAYS } from '../constants.js';
 
 const playerIndex = (): Map<number, PlayerDto> => new Map(listPlayers().map((p) => [p.id, toPlayerDto(p)]));
 
 const sidesOf = (m: MatchRow, playerId: number) =>
   m.side1.includes(playerId)
-    ? { own: m.side1, rivals: m.side2, ownScore: m.score1, rivalScore: m.score2, sign: 1 }
-    : { own: m.side2, rivals: m.side1, ownScore: m.score2, rivalScore: m.score1, sign: -1 };
+    ? { own: m.side1, rivals: m.side2, ownScore: m.score1, rivalScore: m.score2 }
+    : { own: m.side2, rivals: m.side1, ownScore: m.score2, rivalScore: m.score1 };
 
 const plays = (m: MatchRow, playerId: number): boolean => m.side1.includes(playerId) || m.side2.includes(playerId);
 
@@ -40,7 +40,7 @@ export function standings(season: string, format: Format, now = Date.now()): Sta
       const won = own.filter((m) => sidesOf(m, id).ownScore > sidesOf(m, id).rivalScore).length;
       const recentDelta = own
         .filter((m) => m.playedAt >= since)
-        .reduce((sum, m) => sum + sidesOf(m, id).sign * (outcomes.get(m.id)?.delta ?? 0), 0);
+        .reduce((sum, m) => sum + playerDelta(m, outcomes.get(m.id), id), 0);
       return { player: players.get(id)!, rating, wins: won, losses: own.length - won, recentDelta };
     })
     .filter((r) => r.player)
@@ -67,19 +67,22 @@ export function seasonMatchList(season: string, viewerId: number): MatchDto[] {
   const players = playerIndex();
   const outcomes = new Map(FORMATS.flatMap((f) => [...seasonReplay(season, f).outcomes]));
   const dto = (ids: number[]) => ids.map((id) => players.get(id)!).filter(Boolean);
+  const empty = (ids: number[]) => ({ before: ids.map(() => 0), expected: ids.map(() => 0), deltas: ids.map(() => 0) });
   return seasonMatches(season)
     .reverse()
     .map((m): MatchDto => {
-      const { delta, expected } = outcomes.get(m.id) ?? { delta: 0, expected: 0.5 };
+      const outcome = outcomes.get(m.id);
+      const [one, two] = outcome?.sides ?? [empty(m.side1), empty(m.side2)];
       return {
         id: m.id,
         format: m.format,
         season: m.season,
         playedAt: m.playedAt,
         sides: [
-          { players: dto(m.side1), score: m.score1, delta, expected },
-          { players: dto(m.side2), score: m.score2, delta: -delta, expected: 1 - expected },
+          { players: dto(m.side1), score: m.score1, before: one.before, expected: one.expected, deltas: one.deltas },
+          { players: dto(m.side2), score: m.score2, before: two.before, expected: two.expected, deltas: two.deltas },
         ],
+        multiplier: outcome?.multiplier ?? 1,
         recordedBy: players.get(m.recordedBy)!,
         canEdit: m.recordedBy === viewerId || plays(m, viewerId),
       };
@@ -110,7 +113,7 @@ export function profile(playerId: number, season: string, format: Format): Profi
   const partners = new Map<number, PartnerStat>();
   own.forEach((m, i) => {
     const r = results[i]!;
-    const delta = r.sign * (outcomes.get(m.id)?.delta ?? 0);
+    const delta = playerDelta(m, outcomes.get(m.id), playerId);
     r.rivals.forEach((id) => {
       const prev = headToHead.get(id);
       headToHead.set(id, {

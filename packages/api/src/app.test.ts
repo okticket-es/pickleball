@@ -55,14 +55,16 @@ test('un partido mueve el elo según el margen y se puede corregir y borrar', as
 
   const table = await json<StandingsDto>(call('/api/seasons/standings?format=doubles'));
   assert.deepEqual(table.rows.map((r) => [r.player.shortName, r.rating, r.wins, r.losses]), [
-    ['Juan M.', 1007, 1, 0],
-    ['Lucía P.', 1007, 1, 0],
-    ['Carlos R.', 993, 0, 1],
-    ['Marta G.', 993, 0, 1],
+    ['Juan M.', 1040, 1, 0],
+    ['Lucía P.', 1040, 1, 0],
+    ['Carlos R.', 960, 0, 1],
+    ['Marta G.', 960, 0, 1],
   ]);
 
   const [match] = await json<MatchDto[]>(call('/api/matches'));
-  assert.deepEqual(match!.sides.map((s) => s.delta), [7, -7]);
+  // 7–4 entre iguales: 64 × ln(4)/ln(3) × (1 − 0,5) ≈ 40 cada uno
+  assert.deepEqual(match!.sides.map((s) => s.deltas), [[40, 40], [-40, -40]]);
+  assert.deepEqual(match!.sides.map((s) => s.expected), [[0.5, 0.5], [0.5, 0.5]]);
   assert.equal(match!.canEdit, true);
   const outsider = await json<MatchDto[]>(call('/api/matches', 4));
   assert.equal(outsider[0]!.canEdit, false);
@@ -84,8 +86,8 @@ test('un partido mueve el elo según el margen y se puede corregir y borrar', as
 
   const profile = await json<ProfileDto>(call('/api/players/3/profile'));
   assert.equal(profile.rank, 1);
-  assert.deepEqual(profile.series, [1000, 1007]);
-  assert.deepEqual(profile.partners.map((p) => [p.player.shortName, p.wins, p.delta]), [['Marta G.', 1, 7]]);
+  assert.deepEqual(profile.series, [1000, 1040]);
+  assert.deepEqual(profile.partners.map((p) => [p.player.shortName, p.wins, p.delta]), [['Marta G.', 1, 40]]);
   assert.deepEqual(profile.headToHead.map((h) => h.last), [
     { won: true, own: 7, opponent: 4, playedAt: profile.headToHead[0]!.last.playedAt },
     { won: true, own: 7, opponent: 4, playedAt: profile.headToHead[1]!.last.playedAt },

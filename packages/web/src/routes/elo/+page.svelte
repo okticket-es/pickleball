@@ -1,29 +1,29 @@
-<!-- cómo se calcula el elo (cuelga de la clasificación). los números salen de las mismas funciones que usa la api
-     (@pickleball/contracts), así la explicación no puede desviarse del cálculo -->
+<!-- cómo se calcula el elo (cuelga de la clasificación). los números salen de la misma regla que usa la api
+     (@pickleball/contracts, elo.ts), así la explicación no puede desviarse del cálculo -->
 <script lang="ts">
-  import { ELO_BASE, ELO_K, eloDelta, expectedScore, resultScore } from '@pickleball/contracts';
+  import { ELO_BASE, ELO_K, TARGET_POINTS, WIN_BY, expectedScore, marginMultiplier, matchElo } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
   import Delta from '$lib/components/Delta.svelte';
-  import { percent } from '$lib/format';
+  import { decimal, percent } from '$lib/format';
   import * as m from '$lib/paraglide/messages';
 
-  // el ejemplo con el que juan eligió la regla (t#803): dos parejas de 1164 y 1090 de media
-  const EXAMPLE = { favourites: 1164, underdogs: 1090 };
+  // el ejemplo con el que juan fijó la regla (t#803): un fuerte y un flojo contra dos rivales del nivel de su media
+  const EXAMPLE = { strong: 1300, weak: 900, rival: 1100 };
   const GAP = 200;
   const SCORES: [number, number][] = [
-    [7, 0],
-    [7, 3],
     [7, 5],
-    [9, 7],
-    [5, 7],
-    [0, 7],
+    [7, 3],
+    [7, 0],
   ];
-  const [FULL, NARROW, LOSS] = [resultScore(7, 0), resultScore(7, 5), resultScore(5, 7)];
 
-  const rows = SCORES.map(([own, rival]) => ({
-    score: `${own}–${rival}`,
-    delta: eloDelta(EXAMPLE.favourites, EXAMPLE.underdogs, own, rival),
+  const margins = Array.from({ length: TARGET_POINTS - WIN_BY + 1 }, (_, i) => WIN_BY + i).map((margin) => ({
+    margin,
+    factor: marginMultiplier(margin, 0),
   }));
+  const rows = SCORES.map(([own, rival]) => {
+    const { sides } = matchElo([EXAMPLE.strong, EXAMPLE.weak], [EXAMPLE.rival, EXAMPLE.rival], own, rival);
+    return { score: `${own}–${rival}`, strong: sides[0].deltas[0]!, weak: sides[0].deltas[1]!, rival: sides[1].deltas[0]! };
+  });
 </script>
 
 <svelte:head><title>{m.elo_title()} · {m.app_name()}</title></svelte:head>
@@ -34,31 +34,50 @@
   <section class="card text">
     <p>{m.elo_intro({ base: ELO_BASE })}</p>
     <p>{m.elo_expected({ gap: GAP, pct: percent(expectedScore(ELO_BASE + GAP, ELO_BASE)) })}</p>
-    <p>{m.elo_result({ full: percent(FULL), narrow: percent(NARROW), loss: percent(LOSS) })}</p>
     <p>{m.elo_change({ k: ELO_K })}</p>
+    <p>{m.elo_margin()}</p>
+    <p>{m.elo_not_zero_sum()}</p>
     <p>{m.elo_recalc()}</p>
   </section>
 
-  <section class="card example">
-    <h2>
-      {m.elo_example_title({
-        favourites: EXAMPLE.favourites,
-        underdogs: EXAMPLE.underdogs,
-        pct: percent(expectedScore(EXAMPLE.favourites, EXAMPLE.underdogs)),
-      })}
-    </h2>
+  <section class="card table-card">
+    <h2>{m.elo_margin_title()}</h2>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{m.elo_margin_col()}</th>
+          <th scope="col">{m.elo_factor_col()}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each margins as row (row.margin)}
+          <tr>
+            <td class="num">{row.margin}</td>
+            <td class="num">×{decimal(row.factor)}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card table-card">
+    <h2>{m.elo_example_title({ strong: EXAMPLE.strong, weak: EXAMPLE.weak, rival: EXAMPLE.rival })}</h2>
     <table>
       <thead>
         <tr>
           <th scope="col">{m.elo_example_score()}</th>
-          <th scope="col">{m.elo_example_change()}</th>
+          <th scope="col">{m.elo_example_strong()}</th>
+          <th scope="col">{m.elo_example_weak()}</th>
+          <th scope="col">{m.elo_example_rival()}</th>
         </tr>
       </thead>
       <tbody>
         {#each rows as row (row.score)}
           <tr>
             <td class="num">{row.score}</td>
-            <td><Delta value={row.delta} /></td>
+            <td><Delta value={row.strong} /></td>
+            <td><Delta value={row.weak} /></td>
+            <td><Delta value={row.rival} /></td>
           </tr>
         {/each}
       </tbody>
@@ -74,7 +93,7 @@
     margin: 12px 0;
     line-height: 1.5;
   }
-  .example {
+  .table-card {
     padding: 14px 16px;
     display: flex;
     flex-direction: column;

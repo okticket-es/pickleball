@@ -3,20 +3,18 @@
   import { onMount } from 'svelte';
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
-  import { FORMATS, parseSeason, type MatchDto } from '@pickleball/contracts';
+  import { FORMATS, parseSeason, type MatchDto, type MatchSideDto } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
   import Delta from '$lib/components/Delta.svelte';
-  import EloBreakdown from '$lib/components/EloBreakdown.svelte';
+  import EloBreakdown, { type BreakdownSide } from '$lib/components/EloBreakdown.svelte';
   import Toast from '$lib/components/Toast.svelte';
   import Fab from '$lib/components/Fab.svelte';
   import SeasonPicker from '$lib/components/SeasonPicker.svelte';
   import {
     daysLeft,
     dayMonth,
-    firstNames,
     formatLabel,
     nextSeasonStart,
-    percent,
     seasonEnd,
     seasonLabel,
     signedDelta,
@@ -43,9 +41,11 @@
   let toastOpen = $state(savedId !== null);
   let explained = $state<number | null>(null);
   const saved = $derived(data.matches.find((match) => match.id === savedId));
-  const sideNames = (match: MatchDto): [string, string] => [
-    firstNames(match.sides[0].players.map((p) => p.name)),
-    firstNames(match.sides[1].players.map((p) => p.name)),
+  const firstName = (name: string) => name.split(' ')[0] ?? name;
+  const toBreakdown = (side: MatchSideDto): BreakdownSide => ({ ...side, names: side.players.map((p) => p.shortName) });
+  const breakdown = (match: MatchDto): [BreakdownSide, BreakdownSide] => [
+    toBreakdown(match.sides[0]),
+    toBreakdown(match.sides[1]),
   ];
 
   onMount(() => {
@@ -56,8 +56,6 @@
     replaceState(url, page.state);
   });
 
-  // ganaron y aun así perdieron elo: el resultado se quedó por debajo de lo esperado
-  const upset = (match: MatchDto) => match.sides.find((s, i) => s.score > match.sides[1 - i]!.score && s.delta < 0);
 </script>
 
 <svelte:head><title>{m.nav_matches()} · {m.app_name()}</title></svelte:head>
@@ -99,7 +97,6 @@
   {:else}
     <ul class="matches">
       {#each data.matches as match (match.id)}
-        {@const surprise = upset(match)}
         <li class="card match" id="match-{match.id}" class:just-saved={match.id === savedId}>
           <div class="match-head">
             <span class="chip">{formatLabel(match.format)}</span>
@@ -108,14 +105,14 @@
           {#each match.sides as side, i (i)}
             {@const won = side.score > match.sides[1 - i]!.score}
             <div class="side" class:won>
-              <span class="names">{side.players.map((p) => p.shortName).join(' · ')}</span>
+              <span class="names">
+                {#each side.players as player, j (player.id)}
+                  <span class="who">{player.shortName} <Delta value={side.deltas[j]!} /></span>
+                {/each}
+              </span>
               <span class="num side-score">{side.score}</span>
-              <Delta value={side.delta} />
             </div>
           {/each}
-          {#if surprise}
-            <span class="upset">{m.upset_note({ pct: percent(surprise.expected) })}</span>
-          {/if}
           <div class="match-foot">
             <span>{m.recorded_by({ name: match.recordedBy.shortName })}</span>
             <span class="foot-actions">
@@ -133,12 +130,7 @@
           </div>
           {#if explained === match.id}
             <div class="explain">
-              <EloBreakdown
-                names={sideNames(match)}
-                scores={[match.sides[0].score, match.sides[1].score]}
-                expected1={match.sides[0].expected}
-                delta1={match.sides[0].delta}
-              />
+              <EloBreakdown sides={breakdown(match)} multiplier={match.multiplier} />
               <a href="/elo">{m.elo_how()}</a>
             </div>
           {/if}
@@ -153,7 +145,9 @@
 {#if toastOpen && saved}
   <Toast ondone={() => (toastOpen = false)}>
     <strong>{m.match_saved()}</strong>
-    <span>{sideNames(saved).map((name, i) => `${signedDelta(saved.sides[i]!.delta)} ${name}`).join(' · ')}</span>
+    {#each saved.sides as side, s (s)}
+      <span>{side.players.map((p, j) => `${signedDelta(side.deltas[j]!)} ${firstName(p.name)}`).join(' · ')}</span>
+    {/each}
   </Toast>
 {/if}
 
@@ -233,31 +227,27 @@
   }
   .side {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto 48px;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px;
     align-items: center;
     font-weight: 500;
-  }
-  .side :global(.delta) {
-    text-align: right;
   }
   .side.won {
     font-weight: 800;
   }
   .names {
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 12px;
     font-size: 14px;
+  }
+  .who {
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .side-score {
     font-size: 16px;
     font-weight: inherit;
-  }
-  .upset {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--red-ink);
   }
   .match-foot {
     display: flex;
