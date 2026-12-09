@@ -77,9 +77,10 @@
         score2: snapshot.state.score[1],
         playedAt,
       });
+      const played = snapshot.state.format;
       clearScorer();
       snapshot = null;
-      await goto(`/matches?season=${seasonOf(playedAt)}&saved=${id}`, { invalidateAll: true });
+      await goto(`/matches?season=${seasonOf(playedAt)}&format=${played}&saved=${id}`, { invalidateAll: true });
     } catch (err) {
       saveError = err instanceof ApiError && err.status !== 500 ? m.error_save_game() : m.error_generic();
     } finally {

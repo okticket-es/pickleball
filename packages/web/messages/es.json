@@ -33,7 +33,7 @@
   "season_closed": "{season} · cerrada",
   "season_progress": "Quedan {days} días · {count} partidos · el Elo vuelve a 1000 el {date}",
   "season_podium_place": "{place}.º {name} · {rating}",
-  "matches_empty": "No hay partidos en esta temporada.",
+  "matches_empty": "No hay partidos de {format} en esta temporada.",
   "recorded_by": "Registró {name}",
   "edit": "Editar",
   "new_match_title": "Registrar partido",
@@ -129,5 +129,6 @@
   "elo_example_score": "Resultado",
   "elo_example_strong": "Fuerte",
   "elo_example_weak": "Flojo",
-  "elo_example_rival": "Cada rival"
+  "elo_example_rival": "Cada rival",
+  "profile_matches_title": "Partidos de la temporada"
 }

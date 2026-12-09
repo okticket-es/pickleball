@@ -51,7 +51,11 @@
 
   // cuelga de partidos; si viene del marcador, vuelve al marcador
   const parent = $derived(
-    data.fromScorer ? '/scorer' : data.editing ? `/matches?season=${data.editing.season}` : '/matches',
+    data.fromScorer
+      ? '/scorer'
+      : data.editing
+        ? `/matches?season=${data.editing.season}&format=${data.editing.format}`
+        : '/matches',
   );
   // la hora casi siempre es «ahora»: se esconde en «más opciones» y el resumen dice cuál va
   const whenSummary = $derived(
@@ -98,9 +102,9 @@
     const body = { format, side1: sides[0], side2: sides[1], score1: score1!, score2: score2!, playedAt: when };
     try {
       if (data.editing) await api.updateMatch(data.editing.id, body);
-      else await api.createMatch(body);
+      const id = data.editing?.id ?? (await api.createMatch(body)).id;
       if (data.fromScorer) clearScorer();
-      await goto(`/matches?season=${seasonOf(when)}`, { invalidateAll: true });
+      await goto(`/matches?season=${seasonOf(when)}&format=${format}&saved=${id}`, { invalidateAll: true });
     } catch (err) {
       failure = describe(err);
     } finally {
@@ -112,7 +116,7 @@
     if (!data.editing || !confirm(m.delete_confirm())) return;
     try {
       await api.deleteMatch(data.editing.id);
-      await goto(`/matches?season=${data.editing.season}`, { invalidateAll: true });
+      await goto(`/matches?season=${data.editing.season}&format=${data.editing.format}`, { invalidateAll: true });
     } catch (err) {
       failure = describe(err);
     }

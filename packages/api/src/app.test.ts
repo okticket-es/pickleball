@@ -66,6 +66,16 @@ test('un partido mueve el elo según el margen y se puede corregir y borrar', as
   assert.deepEqual(match!.sides.map((s) => s.deltas), [[40, 40], [-40, -40]]);
   assert.deepEqual(match!.sides.map((s) => s.expected), [[0.5, 0.5], [0.5, 0.5]]);
   assert.equal(match!.canEdit, true);
+  const singles = await post('/api/matches', { format: 'singles', side1: [5], side2: [1], score1: 7, score2: 2 });
+  assert.equal(singles.status, 201);
+  const byFormat = await json<MatchDto[]>(call('/api/matches?format=doubles'));
+  assert.deepEqual(byFormat.map((m) => m.format), ['doubles']);
+  const byPlayer = await json<MatchDto[]>(call('/api/matches?player=5'));
+  assert.deepEqual(byPlayer.map((m) => m.format), ['singles']);
+  assert.equal((await json<MatchDto[]>(call('/api/matches'))).length, 2);
+  assert.equal((await call('/api/matches?format=tennis')).status, 400);
+  assert.equal((await call(`/api/matches/${(await json<{ id: number }>(singles)).id}`, 0, { method: 'DELETE' })).status, 200);
+
   const outsider = await json<MatchDto[]>(call('/api/matches', 4));
   assert.equal(outsider[0]!.canEdit, false);
 

@@ -62,13 +62,18 @@ export function seasonsOverview(now = Date.now()): SeasonDto[] {
   }));
 }
 
-/** los partidos de una temporada, el último primero, con lo que movió cada uno el elo. */
-export function seasonMatchList(season: string, viewerId: number): MatchDto[] {
+/** los partidos de una temporada, el último primero, con lo que movió cada uno el elo; por modalidad o jugador si se pide. */
+export function seasonMatchList(
+  season: string,
+  viewerId: number,
+  filter: { format?: Format; playerId?: number } = {},
+): MatchDto[] {
   const players = playerIndex();
   const outcomes = new Map(FORMATS.flatMap((f) => [...seasonReplay(season, f).outcomes]));
   const dto = (ids: number[]) => ids.map((id) => players.get(id)!).filter(Boolean);
   const empty = (ids: number[]) => ({ before: ids.map(() => 0), expected: ids.map(() => 0), deltas: ids.map(() => 0) });
-  return seasonMatches(season)
+  return seasonMatches(season, filter.format)
+    .filter((m) => filter.playerId === undefined || plays(m, filter.playerId))
     .reverse()
     .map((m): MatchDto => {
       const outcome = outcomes.get(m.id);

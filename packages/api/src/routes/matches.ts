@@ -1,10 +1,13 @@
-// partidos: los de una temporada, y alta, corrección y borrado (las reglas, en services/match-writes)
+// partidos: los de una temporada (por modalidad o jugador, si se pide), y alta, corrección y borrado (las reglas, en services/match-writes)
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { FORMATS } from '@pickleball/contracts';
 import { createMatch, editMatch, MatchWriteError, removeMatch, WRITE_ERROR } from '../services/match-writes.js';
 import { seasonMatchList } from '../services/season-stats.js';
 import { idParam, seasonQuery } from './params.js';
+
+// sin modalidad, las dos (el formulario de corrección busca un partido sin saberla)
+const listQuery = z.object({ season: seasonQuery, format: z.enum(FORMATS).optional(), player: idParam.optional() });
 import type { AppEnv } from '../app-env.js';
 
 const playerIds = z.array(z.number().int().positive()).min(1).max(2);
@@ -27,9 +30,10 @@ function writeFailed(c: Context<AppEnv>, err: unknown) {
 const matches = new Hono<AppEnv>();
 
 matches.get('/', (c) => {
-  const season = seasonQuery.safeParse(c.req.query('season'));
-  if (!season.success) return c.json({ error: 'invalid_query' }, 400);
-  return c.json(seasonMatchList(season.data, c.get('player').id));
+  const query = listQuery.safeParse({ season: c.req.query('season'), format: c.req.query('format'), player: c.req.query('player') });
+  if (!query.success) return c.json({ error: 'invalid_query' }, 400);
+  const { season, format, player } = query.data;
+  return c.json(seasonMatchList(season, c.get('player').id, { format, playerId: player }));
 });
 
 matches.post('/', async (c) => {

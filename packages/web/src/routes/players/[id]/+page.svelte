@@ -4,6 +4,7 @@
   import { FORMAT, type Format } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
+  import MatchCard from '$lib/components/MatchCard.svelte';
   import SeasonPicker from '$lib/components/SeasonPicker.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import { api } from '$lib/api';
@@ -41,6 +42,7 @@
   });
 
   const setFormat = (format: Format) => setSearchParams({ format });
+  const playerHref = (id: number) => `/players/${id}?season=${p.season}&format=${p.format}`;
 
   async function logout() {
     await api.logout();
@@ -125,7 +127,7 @@
   <ul class="stats">
     {#if tab === 'h2h'}
       {#each p.headToHead as stat (stat.player.id)}
-        <li class="card stat">
+        <li><a class="card stat" href={playerHref(stat.player.id)}>
           <Avatar player={stat.player} size={34} />
           <span class="stat-body">
             <span class="stat-head"><span>{stat.player.shortName}</span><span class="num">{stat.wins}–{stat.losses}</span></span>
@@ -134,7 +136,7 @@
               {m.h2h_last({ score: `${stat.last.own}–${stat.last.opponent}`, when: relativeDay(stat.last.playedAt) })}
             </span>
           </span>
-        </li>
+        </a></li>
       {:else}
         <li class="empty">{m.h2h_empty()}</li>
       {/each}
@@ -142,19 +144,28 @@
       <li class="empty">{m.partners_singles()}</li>
     {:else}
       {#each p.partners as stat (stat.player.id)}
-        <li class="card stat">
+        <li><a class="card stat" href={playerHref(stat.player.id)}>
           <Avatar player={stat.player} size={34} />
           <span class="stat-body">
             <span class="stat-head"><span>{stat.player.shortName}</span><span class="num">{stat.wins}–{stat.losses}</span></span>
             <span class="bar-track"><span style:width={winRate(stat.wins, stat.losses).replace(/[^\d]/g, '') + '%'}></span></span>
             <span class="stat-note">{m.partners_delta({ delta: signedDelta(stat.delta) })}</span>
           </span>
-        </li>
+        </a></li>
       {:else}
         <li class="empty">{m.partners_empty()}</li>
       {/each}
     {/if}
   </ul>
+
+  <section class="matches" aria-labelledby="player-matches">
+    <h2 id="player-matches" class="section-title">{m.profile_matches_title()}</h2>
+    {#each data.matches as match (match.id)}
+      <MatchCard {match} />
+    {:else}
+      <p class="empty">{m.profile_unranked({ format: formatName })}</p>
+    {/each}
+  </section>
 
   {#if mine}
     <button type="button" class="logout" onclick={logout}>{m.logout()}</button>
@@ -287,6 +298,18 @@
     padding: 16px;
     text-align: center;
     color: var(--ink-soft);
+  }
+  .matches {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .section-title {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+  .matches .empty {
+    margin: 0;
   }
   .logout {
     align-self: center;

@@ -33,7 +33,7 @@
   "season_closed": "{season} · closed",
   "season_progress": "{days} days left · {count} matches · Elo resets to 1000 on {date}",
   "season_podium_place": "#{place} {name} · {rating}",
-  "matches_empty": "No matches this season.",
+  "matches_empty": "No {format} matches this season.",
   "recorded_by": "Logged by {name}",
   "edit": "Edit",
   "new_match_title": "Log match",
@@ -129,5 +129,6 @@
   "elo_example_score": "Score",
   "elo_example_strong": "Strong",
   "elo_example_weak": "Weak",
-  "elo_example_rival": "Each rival"
+  "elo_example_rival": "Each rival",
+  "profile_matches_title": "This season's matches"
 }

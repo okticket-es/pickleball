@@ -58,7 +58,9 @@ export const api = {
   seasons: (f: Fetch = fetch) => request<SeasonDto[]>(f, 'GET', '/seasons'),
   standings: (f: Fetch, season?: string, format?: Format) =>
     request<StandingsDto>(f, 'GET', `/seasons/standings${query({ season, format })}`),
-  matches: (f: Fetch, season?: string) => request<MatchDto[]>(f, 'GET', `/matches${query({ season })}`),
+  /** sin modalidad, las dos; con `player`, solo los suyos. */
+  matches: (f: Fetch, season?: string, format?: Format, player?: number) =>
+    request<MatchDto[]>(f, 'GET', `/matches${query({ season, format, player: player?.toString() })}`),
   createMatch: (body: MatchBody) => request<{ id: number }>(fetch, 'POST', '/matches', body),
   updateMatch: (id: number, body: MatchBody) => request<{ ok: true }>(fetch, 'PUT', `/matches/${id}`, body),
   deleteMatch: (id: number) => request<{ ok: true }>(fetch, 'DELETE', `/matches/${id}`),
