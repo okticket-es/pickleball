@@ -10,23 +10,33 @@
 
   let { series, matches, playerId }: { series: EloPoint[]; matches: MatchDto[]; playerId: number } = $props();
 
-  const VIEW = { width: 326, height: 96, pad: 8 };
+  // el dibujo se hace al ancho medido de la tarjeta (1 unidad = 1 px): con un ancho fijo, en una pantalla ancha quedaba
+  // centrado en medio del elemento y el ratón se medía contra todo el elemento, así que no casaba con el punto
+  const VIEW = { fallbackWidth: 326, height: 96, padX: 8, padY: 8 };
   // con muchos partidos, los puntos sueltos estorban más que ayudan
   const MAX_DOTS = 40;
 
   let active = $state<number | null>(null);
   let svg = $state<SVGSVGElement>();
+  let width = $state(VIEW.fallbackWidth);
 
   const last = $derived(series.length - 1);
   const geometry = $derived.by(() => {
     const ratings = series.map((p) => p.rating);
     const [lo, hi] = [Math.min(...ratings), Math.max(...ratings)];
     const span = hi - lo || 1;
-    const x = (i: number) => (last > 0 ? (i * VIEW.width) / last : VIEW.width / 2);
-    const y = (v: number) => VIEW.height - VIEW.pad - ((v - lo) * (VIEW.height - 2 * VIEW.pad)) / span;
+    const plot = width - 2 * VIEW.padX;
+    const x = (i: number) => VIEW.padX + (last > 0 ? (i * plot) / last : plot / 2);
+    const y = (v: number) => VIEW.height - VIEW.padY - ((v - lo) * (VIEW.height - 2 * VIEW.padY)) / span;
     const points = series.map((p, i) => ({ x: x(i), y: y(p.rating) }));
     const line = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-    return { points, line, area: `0,${VIEW.height} ${line} ${VIEW.width},${VIEW.height}`, base: y(series[0]!.rating) };
+    const [first, final] = [points[0]!, points[points.length - 1]!];
+    return {
+      points,
+      line,
+      area: `${first.x},${VIEW.height} ${line} ${final.x},${VIEW.height}`,
+      base: y(series[0]!.rating),
+    };
   });
   const change = $derived(series[last]!.rating - series[0]!.rating);
 
@@ -52,8 +62,11 @@
   function pick(event: PointerEvent) {
     // sobre la franja del detalle no se mueve: si no, ir hacia su enlace cambiaría de partido antes del clic
     if (!svg || last < 1 || (event.target as Element).closest('.detail')) return;
-    const rect = svg.getBoundingClientRect();
-    const ratio = (event.clientX - rect.left) / rect.width;
+    // de la pantalla a las coordenadas del dibujo con su propia transformación: exacto se escale como se escale
+    const screen = svg.getScreenCTM();
+    if (!screen) return;
+    const { x } = new DOMPoint(event.clientX, event.clientY).matrixTransform(screen.inverse());
+    const ratio = (x - VIEW.padX) / (width - 2 * VIEW.padX);
     active = Math.min(last, Math.max(0, Math.round(ratio * last)));
   }
 
@@ -91,6 +104,7 @@
        bajar el ratón hasta su enlace no cuente como salir -->
   <div
     class="slider"
+    bind:clientWidth={width}
     role="slider"
     tabindex="0"
     aria-label={m.elo_chart()}
@@ -111,13 +125,13 @@
   >
     <svg
       bind:this={svg}
-      viewBox="0 0 {VIEW.width} {VIEW.height}"
+      viewBox="0 0 {width} {VIEW.height}"
       width="100%"
       height={VIEW.height}
       role="img"
       aria-label={m.elo_chart_aria({ from: series[0]!.rating, to: series[last]!.rating, count: last })}
     >
-      <line x1="0" y1={geometry.base} x2={VIEW.width} y2={geometry.base} class="base" />
+      <line x1={VIEW.padX} y1={geometry.base} x2={width - VIEW.padX} y2={geometry.base} class="base" />
       <polygon points={geometry.area} class="area" />
       <polyline points={geometry.line} class="line" />
       {#if last <= MAX_DOTS}
