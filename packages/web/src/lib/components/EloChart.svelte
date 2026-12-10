@@ -7,17 +7,17 @@
   import type { EloPoint, MatchDto } from '@pickleball/contracts';
   import Delta from './Delta.svelte';
   import { joinNames, signedDelta, when } from '$lib/format';
+  import { StepSlider } from '$lib/step-slider.svelte';
   import * as m from '$lib/paraglide/messages';
 
   let { series, matches, playerId }: { series: EloPoint[]; matches: MatchDto[]; playerId: number } = $props();
 
-  // el dibujo se hace al ancho medido de la tarjeta (1 unidad = 1 px): con un ancho fijo, en una pantalla ancha quedaba
-  // centrado en medio del elemento y el ratón se medía contra todo el elemento, así que no casaba con el punto
+  // el dibujo va al ancho medido de la tarjeta (1 unidad = 1 px; ver step-slider)
   const VIEW = { fallbackWidth: 326, height: 96, padX: 8, padY: 8 };
   // con muchos partidos, los puntos sueltos estorban más que ayudan
   const MAX_DOTS = 40;
 
-  let active = $state<number | null>(null);
+  const slider = new StepSlider(() => last);
   let svg = $state<SVGSVGElement>();
   let width = $state(VIEW.fallbackWidth);
 
@@ -43,7 +43,7 @@
 
   // sin punto elegido, la franja enseña el último: el partido que dejó el elo como está
   const detail = $derived.by(() => {
-    const point = series[active ?? last]!;
+    const point = series[slider.active ?? last]!;
     const match = matches.find((candidate) => candidate.id === point.matchId);
     if (!match) return { point, match: null };
     const own = match.sides.findIndex((side) => side.players.some((p) => p.id === playerId));
@@ -60,39 +60,12 @@
     };
   });
 
-  function pick(event: PointerEvent) {
-    // sobre la franja del detalle no se mueve: si no, ir hacia su enlace cambiaría de partido antes del clic
-    if (!svg || last < 1 || (event.target as Element).closest('.detail')) return;
-    // de la pantalla a las coordenadas del dibujo con su propia transformación: exacto se escale como se escale
-    const screen = svg.getScreenCTM();
-    if (!screen) return;
-    const { x } = new DOMPoint(event.clientX, event.clientY).matrixTransform(screen.inverse());
-    const ratio = (x - VIEW.padX) / (width - 2 * VIEW.padX);
-    active = Math.min(last, Math.max(0, Math.round(ratio * last)));
-  }
-
   // lo que lee un lector de pantalla al moverse: el mismo detalle en una frase
   const valueText = $derived(
-    !detail
-      ? m.elo_chart_aria({ from: series[0]!.rating, to: series[last]!.rating, count: last })
-      : detail.match
-        ? [detail.when, detail.headline, detail.partner, `${signedDelta(detail.delta)} → ${detail.point.rating}`].filter(Boolean).join(', ')
-        : m.elo_point_start({ rating: detail.point.rating }),
+    detail.match
+      ? [detail.when, detail.headline, detail.partner, `${signedDelta(detail.delta)} → ${detail.point.rating}`].filter(Boolean).join(', ')
+      : m.elo_point_start({ rating: detail.point.rating }),
   );
-
-  function keys(event: KeyboardEvent) {
-    const moves: Record<string, () => number | null> = {
-      ArrowRight: () => Math.min(last, (active ?? -1) + 1),
-      ArrowLeft: () => Math.max(0, (active ?? last + 1) - 1),
-      Home: () => 0,
-      End: () => last,
-      Escape: () => null,
-    };
-    const move = moves[event.key];
-    if (!move) return;
-    event.preventDefault();
-    active = move();
-  }
 </script>
 
 <div class="card chart">
@@ -111,17 +84,13 @@
     aria-label={m.elo_chart()}
     aria-valuemin={0}
     aria-valuemax={last}
-    aria-valuenow={active ?? last}
+    aria-valuenow={slider.active ?? last}
     aria-valuetext={valueText}
-    onkeydown={keys}
-    onpointermove={pick}
-    onpointerdown={pick}
-    onpointerleave={(e) => {
-      if (e.pointerType === 'mouse') active = null;
-    }}
-    onblur={(e) => {
-      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) active = null;
-    }}
+    onkeydown={(e) => slider.keys(e)}
+    onpointermove={(e) => slider.pick(e, svg, VIEW.padX, width - VIEW.padX)}
+    onpointerdown={(e) => slider.pick(e, svg, VIEW.padX, width - VIEW.padX)}
+    onpointerleave={(e) => slider.leave(e)}
+    onblur={(e) => slider.blur(e)}
   >
     <svg
       bind:this={svg}
@@ -139,15 +108,15 @@
           <circle cx={point.x} cy={point.y} r="2.5" class="dot-small" />
         {/each}
       {/if}
-      {#if active !== null}
-        <line x1={geometry.points[active]!.x} y1="0" x2={geometry.points[active]!.x} y2={VIEW.height} class="guide" />
-        <circle cx={geometry.points[active]!.x} cy={geometry.points[active]!.y} r="5.5" class="dot-active" />
+      {#if slider.active !== null}
+        <line x1={geometry.points[slider.active]!.x} y1="0" x2={geometry.points[slider.active]!.x} y2={VIEW.height} class="guide" />
+        <circle cx={geometry.points[slider.active]!.x} cy={geometry.points[slider.active]!.y} r="5.5" class="dot-active" />
       {:else}
         <circle cx={geometry.points[last]!.x} cy={geometry.points[last]!.y} r="4.5" class="dot" />
       {/if}
     </svg>
-    <div class="detail">
-      {#if detail?.match}
+    <div class="detail" data-no-pick>
+      {#if detail.match}
         <span class="detail-line">
           <span class="soft">{detail.when}</span> · <strong>{detail.headline}</strong>
           {#if detail.partner}<span class="soft">{` · ${detail.partner}`}</span>{/if}
