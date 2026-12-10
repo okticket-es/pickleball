@@ -125,7 +125,21 @@
   "rank_ordinal": "#{rank}",
   "rank_enter": "enters {rank}",
   "rank_chart": "Standings over the season",
-  "rank_chart_aria": "How the standings of {count} players moved over {matches} matches",
-  "rank_point_match": "{one} {score} {two}",
+  "rank_chart_aria": "How the standings of {count} players moved over {days} days of play",
+  "rank_day_matches": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} match",
+        "countPlural=other": "{count} matches"
+      }
+    }
+  ],
   "rank_no_change": "No change in the standings"
 }

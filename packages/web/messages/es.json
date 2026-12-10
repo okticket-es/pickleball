@@ -125,7 +125,21 @@
   "rank_ordinal": "{rank}.º",
   "rank_enter": "entra {rank}",
   "rank_chart": "Clasificación en la temporada",
-  "rank_chart_aria": "Evolución de la clasificación de {count} jugadores en {matches} partidos",
-  "rank_point_match": "{one} {score} {two}",
+  "rank_chart_aria": "Evolución de la clasificación de {count} jugadores en {days} días de juego",
+  "rank_day_matches": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} partido",
+        "countPlural=other": "{count} partidos"
+      }
+    }
+  ],
   "rank_no_change": "Sin cambios en la clasificación"
 }

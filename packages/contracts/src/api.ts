@@ -62,13 +62,14 @@ export interface MatchDto {
   canEdit: boolean;
 }
 
-/** un paso de la evolución de la clasificación: un partido y el puesto de cada jugador tras él. */
+/** un día de la evolución de la clasificación: cuántos partidos se jugaron y el puesto de cada jugador al acabar. */
 export interface RankStep {
-  matchId: number;
+  /** el día en hora de madrid, «2026-12-10». */
+  day: string;
+  /** hora del último partido del día. */
   playedAt: number;
-  sides: [number[], number[]];
-  score: [number, number];
-  /** puesto de cada jugador que ya ha jugado, por id. */
+  matches: number;
+  /** puesto de cada jugador que ya ha jugado, por id, tras el último partido del día. */
   ranks: Record<number, number>;
 }
 
@@ -77,7 +78,7 @@ export interface RankTimelineDto {
   format: Format;
   /** quienes han jugado en la temporada y modalidad. */
   players: PlayerDto[];
-  /** un paso por partido, en orden. */
+  /** un paso por día con partidos, en orden. */
   steps: RankStep[];
 }
 

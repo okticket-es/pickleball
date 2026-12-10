@@ -25,7 +25,7 @@ https://pickleball.ia.okticket.io. diseño original: https://claude.ai/artifact/
   el 0–0 dé la probabilidad de elo; al acabar sale el elo exacto)
 - puestos: la repetición deja la tabla tras cada partido (`ratings.ts`) y `ranked` (`season-stats.ts`) la ordena como la
   clasificación (elo, victorias, nombre). de ahí salen el puesto de antes y de después de cada partido y la evolución
-  (`GET /seasons/timeline`): un orden distinto en otro sitio haría que no casaran
+  (`GET /seasons/timeline`, por días de juego en hora de madrid): un orden distinto en otro sitio haría que no casaran
 - temporada = trimestre natural en hora de madrid (`2026-Q4`); dobles e individual llevan elo aparte
 - entrada solo con google, cuentas verificadas de okticket.es (cliente oauth interno del proyecto `ia01-515710`)
 - un partido lo pueden corregir o borrar quien lo registró y quienes jugaron

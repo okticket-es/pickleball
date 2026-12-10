@@ -5,6 +5,7 @@ const MONTHS_PER_SEASON = 3;
 const SEASON_KEY_RE = /^(\d{4})-Q([1-4])$/;
 
 const madridParts = new Intl.DateTimeFormat('en-CA', { timeZone: SEASON_TIME_ZONE, year: 'numeric', month: 'numeric' });
+const madridDay = new Intl.DateTimeFormat('en-CA', { timeZone: SEASON_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
 
 export interface Season {
   key: string;
@@ -20,6 +21,13 @@ export function seasonOf(ms: number): string {
   const parts = madridParts.formatToParts(new Date(ms));
   const value = (type: Intl.DateTimeFormatPartTypes): number => Number(parts.find((p) => p.type === type)?.value);
   return `${value('year')}-Q${Math.ceil(value('month') / MONTHS_PER_SEASON)}`;
+}
+
+/** día de un instante (ms) en hora de madrid, «2026-12-10»: los días de la evolución de la clasificación. */
+export function dayOf(ms: number): string {
+  const parts = madridDay.formatToParts(new Date(ms));
+  const value = (type: Intl.DateTimeFormatPartTypes): string => parts.find((p) => p.type === type)?.value ?? '';
+  return `${value('year')}-${value('month')}-${value('day')}`;
 }
 
 /** la temporada de una clave, o null si no es «AAAA-Qn». */

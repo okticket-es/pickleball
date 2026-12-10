@@ -16,7 +16,7 @@
 
   let { data } = $props();
 
-  // con un solo partido no hay evolución que ver
+  // con un solo día de juego no hay evolución que ver
   const MIN_TIMELINE_STEPS = 2;
   // el primero en medio, más alto; segundo a la izquierda y tercero a la derecha
   const PODIUM_ORDER = [1, 0, 2];

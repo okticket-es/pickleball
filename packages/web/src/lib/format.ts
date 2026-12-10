@@ -50,11 +50,12 @@ export function relativeDay(ms: number, now = Date.now()): string {
   return new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto' }).format(days, 'day');
 }
 
+/** «hoy», «ayer» o «2 dic». */
+export const dayLabel = (ms: number, now = Date.now()): string =>
+  Math.abs(now - ms) < 2 * DAY_MS ? relativeDay(ms, now) : dayMonth(ms);
+
 /** «hoy, 13:10» o «2 dic, 13:10». */
-export const when = (ms: number, now = Date.now()): string => {
-  const recent = Math.abs(now - ms) < 2 * DAY_MS;
-  return `${recent ? relativeDay(ms, now) : dayMonth(ms)}, ${clock(ms)}`;
-};
+export const when = (ms: number, now = Date.now()): string => `${dayLabel(ms, now)}, ${clock(ms)}`;
 
 /** «2.º» o «#2»: un puesto en la clasificación. */
 export const ordinal = (rank: number): string => m.rank_ordinal({ rank });

@@ -4,6 +4,7 @@ import {
   ELO_BASE,
   FORMAT,
   FORMATS,
+  dayOf,
   seasonOf,
   type Format,
   type MatchDto,
@@ -61,20 +62,20 @@ export function standings(season: string, format: Format, now = Date.now()): Sta
   return { season, format, matchCount: matches.length, rows };
 }
 
-/** la clasificación tras cada partido de la temporada: lo que pinta su evolución. */
+/** la clasificación al acabar cada día con partidos de la temporada (hora de madrid): lo que pinta su evolución. */
 export function rankTimeline(season: string, format: Format): RankTimelineDto {
   const replay = seasonReplay(season, format);
   const players = playerIndex();
   const history = rankHistory(replay, players);
-  const steps = replay.matches.map(
-    (m): RankStep => ({
-      matchId: m.id,
-      playedAt: m.playedAt,
-      sides: [m.side1, m.side2],
-      score: [m.score1, m.score2],
-      ranks: Object.fromEntries(history.get(m.id)!.after),
-    }),
-  );
+  // los partidos vienen en orden: cada día es un tramo seguido, y su tabla es la de su último partido
+  const days = replay.matches.reduce((acc, m) => {
+    const day = dayOf(m.playedAt);
+    return acc.set(day, [...(acc.get(day) ?? []), m]);
+  }, new Map<string, MatchRow[]>());
+  const steps = [...days].map(([day, played]): RankStep => {
+    const closing = played.at(-1)!;
+    return { day, playedAt: closing.playedAt, matches: played.length, ranks: Object.fromEntries(history.get(closing.id)!.after) };
+  });
   const ids = new Set(replay.matches.flatMap((m) => [...m.side1, ...m.side2]));
   return { season, format, players: [...ids].flatMap((id) => players.get(id) ?? []), steps };
 }

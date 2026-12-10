@@ -114,7 +114,7 @@ test('un partido mueve el elo según el margen y se puede corregir y borrar', as
   assert.equal((await json<StandingsDto>(call('/api/seasons/standings'))).rows.length, 0);
 });
 
-test('cada partido dice el puesto de antes y de después, y la evolución da la tabla tras cada uno', async () => {
+test('cada partido dice el puesto de antes y de después, y la evolución da la tabla al acabar cada día', async () => {
   const singles = (side1: number, side2: number, score2: number) =>
     json<{ id: number }>(post('/api/matches', { format: 'singles', side1: [side1], side2: [side2], score1: 7, score2 }));
   const first = await singles(1, 2, 4);
@@ -131,11 +131,9 @@ test('cada partido dice el puesto de antes y de después, y la evolución da la 
     [[[null], [1]], [[null], [2]]],
   );
 
+  // los dos partidos son de hoy: un solo día, con la tabla tras el último
   const timeline = await json<RankTimelineDto>(call('/api/seasons/timeline?format=singles'));
-  assert.deepEqual(timeline.steps.map((s) => [s.matchId, s.ranks]), [
-    [first.id, { 1: 1, 2: 2 }],
-    [second.id, { 3: 1, 1: 2, 2: 3 }],
-  ]);
+  assert.deepEqual(timeline.steps.map((s) => [s.matches, s.ranks]), [[2, { 3: 1, 1: 2, 2: 3 }]]);
   const table = await json<StandingsDto>(call('/api/seasons/standings?format=singles'));
   assert.deepEqual(
     table.rows.map((r) => [r.player.id, r.rank]),
