@@ -6,8 +6,8 @@ https://pickleball.ia.okticket.io. diseño original: https://claude.ai/artifact/
 
 ## estructura
 
-- `packages/contracts`: reglas y vocabulario compartidos por api y web (partido a 7 con 2 de ventaja, elo, la máquina
-  de estados del marcador, temporadas, nombres, tipos de la api). puro, con tests (`*.test.ts`)
+- `packages/contracts`: reglas y vocabulario compartidos por api y web (partido a 7 con 2 de ventaja, elo, las
+  probabilidades del marcador en vivo, temporadas, nombres, tipos de la api). puro, con tests (`*.test.ts`)
 - `packages/api`: hono + drizzle + better-sqlite3 sobre `platform/` (submódulo: core-api, db, auth, oidc-rp,
   observability). capas `db ← queries ← services ← routes`; las rutas solo validan y llaman
 - `packages/web`: sveltekit 5 estática (runes), pwa, textos en `messages/{es,en}.json` (paraglide, base es)
@@ -20,6 +20,9 @@ https://pickleball.ia.okticket.io. diseño original: https://claude.ai/artifact/
   media de los rivales (el compañero no cuenta), gana 1 o pierde 0 y el cambio es 64 × factor × (resultado − esperado).
   factor = el margin of victory de fivethirtyeight: ln(margen + 1) / ln(3) (×1 al ganar por 2, ×1,89 con 7–0) ×
   2,2 / (ventaja de elo del ganador × 0,001 + 2,2). quien gana nunca pierde puntos; no es de suma cero
+- marcador en vivo (juan, 10/12): sin saque, solo cuenta puntos. enseña la probabilidad de ganar de cada lado y el elo
+  esperado de cada jugador si gana y si pierde (`contracts/src/live-odds.ts`: puntos independientes calibrados para que
+  el 0–0 dé la probabilidad de elo; al acabar sale el elo exacto)
 - temporada = trimestre natural en hora de madrid (`2026-Q4`); dobles e individual llevan elo aparte
 - entrada solo con google, cuentas verificadas de okticket.es (cliente oauth interno del proyecto `ia01-515710`)
 - un partido lo pueden corregir o borrar quien lo registró y quienes jugaron

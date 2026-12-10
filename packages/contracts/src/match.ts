@@ -1,9 +1,14 @@
 // reglas de un partido de pickleball de okticket (t#803): modalidades, puntuación y cuándo un resultado es final.
-// un partido es un solo juego a 7 con saque (side-out); desde el 6–6 se sigue hasta sacar 2 de ventaja. web y api
-// aplican estas mismas reglas
+// un partido es un solo juego a 7; desde el 6–6 se sigue hasta sacar 2 de ventaja. web y api aplican estas mismas
+// reglas
 export const FORMAT = { singles: 'singles', doubles: 'doubles' } as const;
 export type Format = (typeof FORMAT)[keyof typeof FORMAT];
 export const FORMATS = Object.values(FORMAT) as [Format, ...Format[]];
+
+/** cada lado de un partido: 0 es el equipo 1 y 1 el equipo 2. */
+export type Side = 0 | 1;
+/** puntos de cada lado, en el orden de `Side`. */
+export type Score = [number, number];
 
 /** jugadores por lado en cada modalidad. */
 export const PLAYERS_PER_SIDE: Record<Format, number> = { singles: 1, doubles: 2 };
@@ -34,6 +39,9 @@ export function isFinalScore(a: number, b: number): boolean {
   const [hi, lo] = a >= b ? [a, b] : [b, a];
   return (hi === TARGET_POINTS && lo <= TARGET_POINTS - WIN_BY) || (hi > TARGET_POINTS && hi - lo === WIN_BY);
 }
+
+/** lado que gana con ese marcador, o null si el partido sigue. */
+export const winnerOf = ([a, b]: Readonly<Score>): Side | null => (isFinalScore(a, b) ? (a > b ? 0 : 1) : null);
 
 /** el primer incumplimiento de las reglas de un partido, o null si se puede guardar. */
 export function matchError(m: MatchRules): MatchError | null {

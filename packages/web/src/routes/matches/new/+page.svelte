@@ -3,7 +3,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import {
-    ELO_BASE,
     FORMAT,
     matchElo,
     matchError,
@@ -18,6 +17,7 @@
   import TeamPicker from '$lib/components/TeamPicker.svelte';
   import { api, ApiError } from '$lib/api';
   import { when } from '$lib/format';
+  import { ratingsOf } from '$lib/ratings';
   import { clearScorer } from '$lib/scorer-store';
   import { sidesOf } from '$lib/slots';
   import * as m from '$lib/paraglide/messages';
@@ -70,7 +70,7 @@
 
   const preview = $derived.by(() => {
     if (rule || data.editing || score1 === null || score2 === null) return null;
-    const before = sides.map((ids) => ids.map((id) => data.ratings[format][id] ?? ELO_BASE));
+    const before = ratingsOf(data.ratings, format, sides);
     const elo = matchElo(before[0]!, before[1]!, score1, score2);
     const side = (s: 0 | 1, score: number): BreakdownSide => ({
       names: sides[s].map((id) => byId.get(id)?.shortName ?? ''),

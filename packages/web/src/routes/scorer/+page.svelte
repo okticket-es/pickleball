@@ -1,38 +1,31 @@
-<!-- marcador en vivo (pestaña): preparación (modalidad, puntuación, jugadores, quién saca) y partido rally a rally,
-     con el canto, quién saca y quién recibe, deshacer y, al acabar, el formulario de partido relleno. la lógica es la
-     de @pickleball/contracts (rally.ts); aquí solo se guarda el estado y su historial -->
+<!-- marcador en vivo (pestaña): preparación (modalidad y jugadores) y el partido punto a punto. un toque en un equipo es un
+     punto suyo; cada lado enseña su probabilidad de ganar y cada jugador el elo que se espera que gane o pierda desde ese
+     marcador (contracts/live-odds.ts). sin saque: solo cuenta puntos. deshacer y, al acabar, guardar de un toque o
+     revisar en el formulario relleno -->
 <script lang="ts">
-  import {
-    FORMAT,
-    applyRally,
-    callOf,
-    courtOf,
-    initialRally,
-    isDeuce,
-    seasonOf,
-    winnerOf,
-    type Format,
-    type PlayerDto,
-    type RallyState,
-    type Side,
-  } from '@pickleball/contracts';
+  import { FORMAT, liveOdds, seasonOf, winnerOf, type Format, type PlayerDto, type Score, type Side } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
+  import Delta from '$lib/components/Delta.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import TeamPicker from '$lib/components/TeamPicker.svelte';
   import { goto } from '$app/navigation';
   import { api, ApiError } from '$lib/api';
   import { keepAwake } from '$lib/keep-awake';
-  import { firstNames, formatLabel } from '$lib/format';
+  import { firstNames, formatLabel, percent } from '$lib/format';
+  import { ratingsOf } from '$lib/ratings';
   import { clearScorer, loadScorer, saveScorer, type ScorerSnapshot } from '$lib/scorer-store';
   import { EMPTY_SLOTS, sidesOf, teamSlots } from '$lib/slots';
   import * as m from '$lib/paraglide/messages';
 
   let { data } = $props();
 
-  const SIDE_COUNT = 2;
+  const SIDES: Side[] = [0, 1];
   // un toque corto por punto; al acabar, dos
   const TAP_VIBRATION_MS = 15;
   const GAME_OVER_VIBRATION = [60, 40, 60];
+  // mientras se juega nadie lo tiene ganado ni perdido: el porcentaje no enseña 0 ni 100
+  const MIN_CHANCE = 0.01;
+  const MAX_CHANCE = 0.99;
   const restored = loadScorer();
 
   // la preparación arranca con lo que trae la carga y desde ahí es del usuario: copiarlo una vez es lo buscado
@@ -40,62 +33,31 @@
   const { players: loaded, me } = data;
   let players = $state(loaded);
   let snapshot = $state<ScorerSnapshot | null>(restored);
-  let format = $state<Format>(restored?.state.format ?? FORMAT.doubles);
+  let format = $state<Format>(restored?.format ?? FORMAT.doubles);
   let slots = $state(restored?.slots ?? [me!.id, ...EMPTY_SLOTS.slice(1)]);
-  let firstServing = $state<Side>(0);
   let saving = $state(false);
   let saveError = $state<string | null>(null);
 
   const byId = $derived(new Map(players.map((p) => [p.id, p])));
   const ready = $derived(sidesOf(format, slots).every((ids) => ids.length === teamSlots(format)[0]!.length));
+  const rival = (t: Side): Side => (t === 0 ? 1 : 0);
 
   function start() {
-    snapshot = { slots, state: initialRally(format, firstServing), history: [] };
+    snapshot = { format, slots, score: [0, 0], history: [] };
     saveScorer(snapshot);
   }
 
-  function rally(winner: Side) {
-    if (!snapshot) return;
-    const state = applyRally(snapshot.state, winner);
-    snapshot = { ...snapshot, state, history: [...snapshot.history, snapshot.state] };
+  function point(side: Side) {
+    if (!snapshot || winnerOf(snapshot.score) !== null) return;
+    const score: Score = side === 0 ? [snapshot.score[0] + 1, snapshot.score[1]] : [snapshot.score[0], snapshot.score[1] + 1];
+    snapshot = { ...snapshot, score, history: [...snapshot.history, snapshot.score] };
     saveScorer(snapshot);
-    navigator.vibrate?.(winnerOf(state) === null ? TAP_VIBRATION_MS : GAME_OVER_VIBRATION);
+    navigator.vibrate?.(winnerOf(score) === null ? TAP_VIBRATION_MS : GAME_OVER_VIBRATION);
   }
-
-  // al acabar, guardar es un toque: jugadores, resultado y hora ya se saben. revisar va al formulario relleno
-  async function saveGame() {
-    if (!snapshot || !game) return;
-    saving = true;
-    saveError = null;
-    const playedAt = Date.now();
-    try {
-      const { id } = await api.createMatch({
-        format: snapshot.state.format,
-        side1: game.teams[0].map((p) => p.id),
-        side2: game.teams[1].map((p) => p.id),
-        score1: snapshot.state.score[0],
-        score2: snapshot.state.score[1],
-        playedAt,
-      });
-      const played = snapshot.state.format;
-      clearScorer();
-      snapshot = null;
-      await goto(`/matches?season=${seasonOf(playedAt)}&format=${played}&saved=${id}`, { invalidateAll: true });
-    } catch (err) {
-      saveError = err instanceof ApiError && err.status !== 500 ? m.error_save_game() : m.error_generic();
-    } finally {
-      saving = false;
-    }
-  }
-
-  const playing = $derived(snapshot !== null && winnerOf(snapshot.state) === null);
-  $effect(() => {
-    if (playing) return keepAwake();
-  });
 
   function undo() {
     if (!snapshot?.history.length) return;
-    snapshot = { ...snapshot, state: snapshot.history.at(-1)!, history: snapshot.history.slice(0, -1) };
+    snapshot = { ...snapshot, score: snapshot.history.at(-1)!, history: snapshot.history.slice(0, -1) };
     saveScorer(snapshot);
   }
 
@@ -106,67 +68,71 @@
 
   const game = $derived.by(() => {
     if (!snapshot) return null;
-    const s: RallyState = snapshot.state;
+    const { format: played, score } = snapshot;
+    const sides = sidesOf(played, snapshot.slots);
     const toPlayers = (ids: number[]): PlayerDto[] => ids.flatMap((id) => byId.get(id) ?? []);
-    const [one, two] = sidesOf(s.format, snapshot.slots);
-    const teams: [PlayerDto[], PlayerDto[]] = [toPlayers(one), toPlayers(two)];
-    const receiving: Side = s.serving === 0 ? 1 : 0;
-    const { serverOnRight, receiverSlot } = courtOf(s);
-    const winner = winnerOf(s);
-    const call = callOf(s);
-    const isServer = (t: Side, slot: number) => winner === null && t === s.serving && slot === s.serverSlot;
-    const isReceiver = (t: Side, slot: number) => winner === null && t === receiving && slot === receiverSlot;
-    const cell = (t: Side, slot: number | null) =>
-      slot === null
-        ? { player: null, tag: null }
-        : { player: teams[t][slot] ?? null, tag: isServer(t, slot) ? 'serve' : isReceiver(t, slot) ? 'receive' : null };
-    const flip = (slot: number) => (slot === 0 ? 1 : 0);
-    // vista cenital: el equipo 1 abajo (su derecha es la derecha de la pantalla), el 2 arriba (al revés)
-    const doubles = s.format === FORMAT.doubles;
-    const rightHalf = serverOnRight;
-    const court = doubles
-      ? { top: [cell(1, s.right[1]), cell(1, flip(s.right[1]))], bottom: [cell(0, flip(s.right[0])), cell(0, s.right[0])] }
-      : {
-          top: rightHalf ? [cell(1, 0), cell(1, null)] : [cell(1, null), cell(1, 0)],
-          bottom: rightHalf ? [cell(0, null), cell(0, 0)] : [cell(0, 0), cell(0, null)],
-        };
-    const names = (t: Side) => firstNames(teams[t].map((p) => p.name));
+    const teams: [PlayerDto[], PlayerDto[]] = [toPlayers(sides[0]), toPlayers(sides[1])];
+    const before = ratingsOf(data.ratings, played, sides);
+    const odds = liveOdds(before[0]!, before[1]!, score);
+    const winner = winnerOf(score);
+    const shown = (chance: number) => (winner === null ? Math.min(MAX_CHANCE, Math.max(MIN_CHANCE, chance)) : chance);
     return {
-      s,
+      format: played,
+      score,
       teams,
       winner,
-      court,
-      call: call.join('-'),
-      hint: isDeuce(s) ? m.call_hint_deuce() : doubles ? m.call_hint_sideout() : m.call_hint_singles(),
-      server: teams[s.serving][s.serverSlot]?.shortName ?? '',
-      receiver: teams[receiving][receiverSlot]?.shortName ?? '',
-      names,
-      badge: (t: Side) =>
-        winner !== null
-          ? t === winner
-            ? m.badge_winner()
-            : ''
-          : t === s.serving
-            ? doubles
-              ? m.badge_serving_n({ n: s.server })
-              : m.badge_serving()
-            : m.badge_receiving(),
+      odds,
+      names: (t: Side) => firstNames(teams[t].map((p) => p.name)),
+      chance: (t: Side) => percent(shown(odds[t].chance)),
       saveHref: `/matches/new?${new URLSearchParams({
         from: 'scorer',
-        format: s.format,
-        side1: teams[0].map((p) => p.id).join(','),
-        side2: teams[1].map((p) => p.id).join(','),
-        score: `${s.score[0]}-${s.score[1]}`,
+        format: played,
+        side1: sides[0].join(','),
+        side2: sides[1].join(','),
+        score: `${score[0]}-${score[1]}`,
       })}`,
     };
   });
 
-  const sideIndexes: Side[] = Array.from({ length: SIDE_COUNT }, (_, i) => i as Side);
+  const playing = $derived(game !== null && game.winner === null);
+  $effect(() => {
+    if (playing) return keepAwake();
+  });
+
+  // al acabar, guardar es un toque: jugadores, resultado y hora ya se saben. revisar va al formulario relleno
+  async function saveGame() {
+    if (!snapshot || !game) return;
+    saving = true;
+    saveError = null;
+    const playedAt = Date.now();
+    try {
+      const { id } = await api.createMatch({
+        format: game.format,
+        side1: game.teams[0].map((p) => p.id),
+        side2: game.teams[1].map((p) => p.id),
+        score1: game.score[0],
+        score2: game.score[1],
+        playedAt,
+      });
+      const played = game.format;
+      clearScorer();
+      snapshot = null;
+      await goto(`/matches?season=${seasonOf(playedAt)}&format=${played}&saved=${id}`, { invalidateAll: true });
+    } catch (err) {
+      saveError = err instanceof ApiError && err.status !== 500 ? m.error_save_game() : m.error_generic();
+    } finally {
+      saving = false;
+    }
+  }
 </script>
 
 <svelte:head><title>{m.scorer_title()} · {m.app_name()}</title></svelte:head>
 
 <AppBar title={m.nav_scorer()} />
+
+{#snippet change(value: number | undefined)}
+  {#if value === undefined}<span class="none">—</span>{:else}<Delta {value} dark />{/if}
+{/snippet}
 
 <main class="page">
   {#if !game}
@@ -181,26 +147,13 @@
       ]}
     />
     <TeamPicker bind:players bind:slots {format} />
-    <span class="label">{m.scorer_first_serve()}</span>
-    <Segmented
-      label={m.scorer_first_serve()}
-      value={String(firstServing)}
-      onchange={(v: string) => (firstServing = Number(v) as Side)}
-      options={sideIndexes.map((i) => ({ value: String(i), label: m.team_label({ n: i + 1 }) }))}
-    />
     <button type="button" class="primary" disabled={!ready} onclick={start}>{m.scorer_start()}</button>
   {:else}
-    <p class="rules">{m.scorer_rules({ format: formatLabel(game.s.format) })}</p>
-    {#if game.winner === null}
-      <div class="call-card card-navy">
-        <span class="hint">{game.hint}</span>
-        <span class="call num" aria-live="polite">{game.call}</span>
-        <span>{m.serving_line({ server: game.server, receiver: game.receiver })}</span>
-      </div>
-    {:else}
+    <p class="rules">{m.scorer_rules({ format: formatLabel(game.format) })}</p>
+    {#if game.winner !== null}
       <div class="over-card">
         <strong>{m.game_over({ names: game.names(game.winner) })}</strong>
-        <span>{m.game_over_score({ score: `${Math.max(...game.s.score)}–${Math.min(...game.s.score)}` })}</span>
+        <span>{m.game_over_score({ score: `${Math.max(...game.score)}–${Math.min(...game.score)}` })}</span>
         <button type="button" class="save-now" disabled={saving} onclick={saveGame}>{m.save_match()}</button>
         <a href={game.saveHref} class="review">{m.review_before_saving()}</a>
         {#if saveError}<p class="save-error" role="alert">{saveError}</p>{/if}
@@ -208,18 +161,19 @@
     {/if}
 
     <div class="teams">
-      {#each sideIndexes as t (t)}
-        {@const serving = game.winner === null && game.s.serving === t}
+      {#each SIDES as t (t)}
         <button
           type="button"
           class="team"
-          class:serving
+          class:won={game.winner === t}
           disabled={game.winner !== null}
-          aria-label={m.rally_for({ names: game.names(t) })}
-          onclick={() => rally(t)}
+          aria-label={m.point_for({ names: game.names(t) })}
+          onclick={() => point(t)}
         >
-          <span class="badge" class:on={serving || game.winner === t} class:empty={!game.badge(t)}>{game.badge(t)}</span>
-          <span class="score num">{game.s.score[t]}</span>
+          <span class="badge" class:on={game.winner === t} class:empty={game.winner !== null && game.winner !== t}>
+            {game.winner === null ? m.win_chance({ pct: game.chance(t) }) : m.badge_winner()}
+          </span>
+          <span class="score num">{game.score[t]}</span>
           <span class="team-names">
             {#each game.teams[t] as player (player.id)}<span>{player.shortName}</span>{/each}
           </span>
@@ -227,20 +181,25 @@
       {/each}
     </div>
 
-    <div class="court card-navy">
-      <span class="court-label">{m.court_positions()}</span>
-      {#each [game.court.top, game.court.bottom] as row, r (r)}
-        {#if r === 1}<span class="net"></span>{/if}
-        <div class="court-row">
-          {#each row as c, i (i)}
-            <span class="cell" class:serve={c.tag === 'serve'} class:receive={c.tag === 'receive'} class:void={!c.player}>
-              <span>{c.player?.shortName ?? ''}</span>
-              <span class="tag">{c.tag === 'serve' ? m.badge_serving() : c.tag === 'receive' ? m.tag_receives() : ''}</span>
-            </span>
+    <section class="stake card-navy" aria-labelledby="stake-title">
+      <div class="stake-row head">
+        <span id="stake-title">{m.elo_at_stake()}</span>
+        <span>{m.if_win()}</span>
+        <span>{m.if_lose()}</span>
+      </div>
+      {#each SIDES as t (t)}
+        <div class="stake-team">
+          {#each game.teams[t] as player, i (player.id)}
+            <div class="stake-row">
+              <span class="who">{player.shortName}</span>
+              {@render change(game.odds[t].deltas?.[t][i])}
+              {@render change(game.odds[rival(t)].deltas?.[t][i])}
+            </div>
           {/each}
         </div>
       {/each}
-    </div>
+      <p class="stake-hint">{m.elo_at_stake_hint()}</p>
+    </section>
 
     <div class="controls">
       <button type="button" class="secondary" onclick={undo} disabled={!snapshot?.history.length}>{m.undo()}</button>
@@ -255,11 +214,6 @@
   .lead {
     margin: 0;
     font-size: 13px;
-    color: var(--ink-soft);
-  }
-  .label {
-    font-size: 12px;
-    font-weight: 700;
     color: var(--ink-soft);
   }
   .primary,
@@ -288,34 +242,16 @@
   .secondary:disabled {
     opacity: 0.5;
   }
-  .call-card,
   .over-card {
     padding: 14px 16px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    gap: 8px;
     text-align: center;
-  }
-  .call-card {
-    font-size: 13px;
-  }
-  .hint {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--on-dark-soft);
-  }
-  .call {
-    font-size: 60px;
-    line-height: 1.05;
-    color: var(--green);
-    letter-spacing: -0.02em;
-  }
-  .over-card {
     border-radius: var(--radius-m);
     background: var(--green);
     color: var(--ink);
-    gap: 8px;
   }
   .over-card strong {
     font-family: var(--font-title);
@@ -364,7 +300,7 @@
     justify-content: space-between;
     touch-action: manipulation;
   }
-  .team.serving {
+  .team.won {
     box-shadow: inset 0 0 0 3px var(--green-line), var(--shadow-card);
   }
   .team:active:not(:disabled) {
@@ -378,6 +314,7 @@
     color: var(--ink);
     font-size: 12px;
     font-weight: 800;
+    font-variant-numeric: tabular-nums;
     display: flex;
     align-items: center;
   }
@@ -397,52 +334,46 @@
     font-size: 13px;
     font-weight: 600;
   }
-  .court {
-    padding: 12px;
+  .stake {
+    padding: 12px 14px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
   }
-  .court-label {
+  .stake-row {
+    min-height: 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(2, 76px);
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .stake-row > :not(:first-child) {
+    justify-self: end;
+  }
+  .head {
     font-size: 12px;
     font-weight: 600;
     color: var(--on-dark-soft);
   }
-  .court-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+  .who {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .net {
-    height: 2px;
-    border-radius: 2px;
-    background: var(--lavender);
+  .stake-team + .stake-team {
+    border-top: 1px solid var(--navy-raised);
+    padding-top: 4px;
   }
-  .cell {
-    height: var(--touch);
-    border-radius: var(--radius-s);
-    background: var(--navy-raised);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 10px;
-    font-size: 13px;
-    font-weight: 700;
+  .none {
+    font-size: 12px;
+    color: var(--on-dark-soft);
   }
-  .cell.void {
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--navy-raised);
-  }
-  .cell.serve {
-    background: var(--green);
-    color: var(--ink);
-  }
-  .cell.receive {
-    background: var(--lavender);
-    color: var(--ink);
-  }
-  .tag {
-    font-size: 11px;
+  .stake-hint {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--on-dark-soft);
   }
   .controls {
     display: grid;

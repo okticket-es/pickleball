@@ -2,6 +2,7 @@
 // (?from=scorer&format=doubles&side1=1,2&side2=3,4&score=7-4)
 import { FORMAT, FORMATS, type Format, type MatchDto } from '@pickleball/contracts';
 import { api } from '$lib/api';
+import { loadRatings } from '$lib/ratings';
 import { EMPTY_SLOTS, slotsOf, type Slots } from '$lib/slots';
 import type { PageLoad } from './$types';
 
@@ -45,17 +46,15 @@ export const load: PageLoad = async ({ fetch, url, parent }) => {
   const { me } = await parent();
   const editId = Number(url.searchParams.get('edit')) || null;
   const season = url.searchParams.get('season') ?? undefined;
-  const [players, doubles, singles, matches] = await Promise.all([
+  const [players, ratings, matches] = await Promise.all([
     api.players(fetch),
-    api.standings(fetch, undefined, FORMAT.doubles),
-    api.standings(fetch, undefined, FORMAT.singles),
+    loadRatings(fetch),
     editId ? api.matches(fetch, season) : Promise.resolve([]),
   ]);
   const editing = matches.find((m) => m.id === editId) ?? null;
-  const ratings = (rows: typeof doubles.rows) => Object.fromEntries(rows.map((r) => [r.player.id, r.rating]));
   return {
     players,
-    ratings: { doubles: ratings(doubles.rows), singles: ratings(singles.rows) } as Record<Format, Record<number, number>>,
+    ratings,
     editing,
     form: editing ? fromMatch(editing) : fromUrl(url, me!.id),
     fromScorer: url.searchParams.get('from') === 'scorer',
