@@ -129,7 +129,7 @@
   <section class="matches" aria-labelledby="player-matches">
     <h2 id="player-matches" class="section-title">{m.profile_matches_title()}</h2>
     {#each data.matches as match (match.id)}
-      <MatchCard {match} />
+      <MatchCard {match} focus={p.player.id} />
     {:else}
       <p class="empty">{m.profile_unranked({ format: formatName })}</p>
     {/each}

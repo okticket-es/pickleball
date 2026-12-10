@@ -7,6 +7,10 @@ export const load: PageLoad = async ({ fetch, url }) => {
   const asked = url.searchParams.get('format');
   const format: Format = FORMATS.find((f) => f === asked) ?? FORMAT.doubles;
   const season = url.searchParams.get('season') ?? undefined;
-  const [standings, seasons] = await Promise.all([api.standings(fetch, season, format), api.seasons(fetch)]);
-  return { standings, seasons };
+  const [standings, timeline, seasons] = await Promise.all([
+    api.standings(fetch, season, format),
+    api.rankTimeline(fetch, season, format),
+    api.seasons(fetch),
+  ]);
+  return { standings, timeline, seasons };
 };

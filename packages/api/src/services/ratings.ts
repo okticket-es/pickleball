@@ -1,6 +1,7 @@
 // elo de una temporada y modalidad: se repiten sus partidos en orden desde la base (t#803; no se guarda, así una
 // corrección o un cambio de regla arreglan todo lo que vino después). la regla, en @pickleball/contracts (elo.ts).
-// cacheado por temporada y modalidad hasta la siguiente escritura
+// tras cada partido queda la tabla (elo y victorias de quien ya ha jugado), de la que salen los puestos. cacheado por
+// temporada y modalidad hasta la siguiente escritura
 import { ELO_BASE, matchElo, type EloPoint, type Format, type SideElo } from '@pickleball/contracts';
 import { seasonMatches, type MatchRow } from '../queries/matches.js';
 
@@ -14,10 +15,18 @@ export interface MatchOutcome {
   sides: [SideOutcome, SideOutcome];
 }
 
+/** un jugador en la tabla de la temporada: lo que ordena la clasificación (el nombre lo pone quien la ordena). */
+export interface TableEntry {
+  id: number;
+  rating: number;
+  wins: number;
+}
+
 export interface SeasonReplay {
   matches: MatchRow[];
-  ratings: Map<number, number>;
   outcomes: Map<number, MatchOutcome>;
+  /** la tabla tras cada partido, por id de partido. */
+  tables: Map<number, TableEntry[]>;
   /** elo de cada jugador tras cada uno de sus partidos, con el partido que lo movió. */
   series: Map<number, EloPoint[]>;
 }
@@ -26,7 +35,9 @@ const cache = new Map<string, SeasonReplay>();
 
 function replay(rows: MatchRow[]): SeasonReplay {
   const ratings = new Map<number, number>();
+  const wins = new Map<number, number>();
   const outcomes = new Map<number, MatchOutcome>();
+  const tables = new Map<number, TableEntry[]>();
   const series = new Map<number, EloPoint[]>();
   const ratingOf = (id: number): number => ratings.get(id) ?? ELO_BASE;
   rows.forEach((m) => {
@@ -47,8 +58,13 @@ function replay(rows: MatchRow[]): SeasonReplay {
         series.set(id, [...(series.get(id) ?? []), { rating: next, matchId: m.id }]);
       }),
     );
+    (m.score1 > m.score2 ? m.side1 : m.side2).forEach((id) => wins.set(id, (wins.get(id) ?? 0) + 1));
+    tables.set(
+      m.id,
+      [...ratings].map(([id, rating]) => ({ id, rating, wins: wins.get(id) ?? 0 })),
+    );
   });
-  return { matches: rows, ratings, outcomes, series };
+  return { matches: rows, outcomes, tables, series };
 }
 
 /** la temporada repetida para esa modalidad. */

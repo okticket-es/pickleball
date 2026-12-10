@@ -56,6 +56,9 @@ export const when = (ms: number, now = Date.now()): string => {
   return `${recent ? relativeDay(ms, now) : dayMonth(ms)}, ${clock(ms)}`;
 };
 
+/** «2.º» o «#2»: un puesto en la clasificación. */
+export const ordinal = (rank: number): string => m.rank_ordinal({ rank });
+
 export const signedDelta = (delta: number): string => (delta > 0 ? `▲ ${delta}` : delta < 0 ? `▼ ${-delta}` : '= 0');
 
 export const deltaTone = (delta: number): 'up' | 'down' | 'flat' => (delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat');

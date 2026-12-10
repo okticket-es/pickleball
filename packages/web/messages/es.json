@@ -121,5 +121,11 @@
   "elo_point_start": "Inicio de temporada · {rating}",
   "elo_point_match": "{score} contra {rivals}",
   "elo_point_partner": "con {partner}",
-  "elo_point_open": "Ver partido"
+  "elo_point_open": "Ver partido",
+  "rank_ordinal": "{rank}.º",
+  "rank_enter": "entra {rank}",
+  "rank_chart": "Clasificación en la temporada",
+  "rank_chart_aria": "Evolución de la clasificación de {count} jugadores en {matches} partidos",
+  "rank_point_match": "{one} {score} {two}",
+  "rank_no_change": "Sin cambios en la clasificación"
 }

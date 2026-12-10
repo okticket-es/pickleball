@@ -1,6 +1,6 @@
-// clasificación de una temporada y la lista de temporadas con su podio
-import { Hono } from 'hono';
-import { seasonsOverview, standings } from '../services/season-stats.js';
+// clasificación de una temporada, su evolución partido a partido y la lista de temporadas con su podio
+import { Hono, type Context } from 'hono';
+import { rankTimeline, seasonsOverview, standings } from '../services/season-stats.js';
 import { formatQuery, seasonQuery } from './params.js';
 import type { AppEnv } from '../app-env.js';
 
@@ -8,11 +8,20 @@ const seasons = new Hono<AppEnv>();
 
 seasons.get('/', (c) => c.json(seasonsOverview()));
 
-seasons.get('/standings', (c) => {
+const tableQuery = (c: Context<AppEnv>) => {
   const season = seasonQuery.safeParse(c.req.query('season'));
   const format = formatQuery.safeParse(c.req.query('format'));
-  if (!season.success || !format.success) return c.json({ error: 'invalid_query' }, 400);
-  return c.json(standings(season.data, format.data));
+  return season.success && format.success ? { season: season.data, format: format.data } : null;
+};
+
+seasons.get('/standings', (c) => {
+  const q = tableQuery(c);
+  return q ? c.json(standings(q.season, q.format)) : c.json({ error: 'invalid_query' }, 400);
+});
+
+seasons.get('/timeline', (c) => {
+  const q = tableQuery(c);
+  return q ? c.json(rankTimeline(q.season, q.format)) : c.json({ error: 'invalid_query' }, 400);
 });
 
 export default seasons;

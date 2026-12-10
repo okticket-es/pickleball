@@ -44,6 +44,10 @@ export interface MatchSideDto {
   expected: number[];
   /** cambio de elo de cada jugador por este partido. */
   deltas: number[];
+  /** puesto de cada jugador en la clasificación justo antes del partido (null si aún no había jugado). */
+  rankBefore: (number | null)[];
+  /** puesto de cada jugador justo después. */
+  rankAfter: number[];
 }
 
 export interface MatchDto {
@@ -56,6 +60,25 @@ export interface MatchDto {
   multiplier: number;
   recordedBy: PlayerDto;
   canEdit: boolean;
+}
+
+/** un paso de la evolución de la clasificación: un partido y el puesto de cada jugador tras él. */
+export interface RankStep {
+  matchId: number;
+  playedAt: number;
+  sides: [number[], number[]];
+  score: [number, number];
+  /** puesto de cada jugador que ya ha jugado, por id. */
+  ranks: Record<number, number>;
+}
+
+export interface RankTimelineDto {
+  season: string;
+  format: Format;
+  /** quienes han jugado en la temporada y modalidad. */
+  players: PlayerDto[];
+  /** un paso por partido, en orden. */
+  steps: RankStep[];
 }
 
 export interface SeasonDto {

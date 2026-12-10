@@ -1,5 +1,5 @@
-// lo que sale de repetir una temporada: clasificación, temporadas con su podio, la lista de partidos y el perfil de
-// un jugador (racha, curva de elo, cara a cara y compañeros)
+// lo que sale de repetir una temporada: clasificación y su evolución, temporadas con su podio, la lista de partidos
+// (con el puesto de cada jugador antes y después) y el perfil de un jugador (racha, curva de elo, cara a cara y compañeros)
 import {
   ELO_BASE,
   FORMAT,
@@ -11,13 +11,15 @@ import {
   type PartnerStat,
   type PlayerDto,
   type ProfileDto,
+  type RankStep,
+  type RankTimelineDto,
   type SeasonDto,
   type StandingRow,
   type StandingsDto,
 } from '@pickleball/contracts';
 import { listPlayers, toPlayerDto } from '../queries/players.js';
 import { seasonCounts, seasonMatches, type MatchRow } from '../queries/matches.js';
-import { playerDelta, seasonReplay } from './ratings.js';
+import { playerDelta, seasonReplay, type SeasonReplay, type TableEntry } from './ratings.js';
 import { DAY_MS, PODIUM_SIZE, RECENT_DAYS } from '../constants.js';
 
 const playerIndex = (): Map<number, PlayerDto> => new Map(listPlayers().map((p) => [p.id, toPlayerDto(p)]));
@@ -29,24 +31,52 @@ const sidesOf = (m: MatchRow, playerId: number) =>
 
 const plays = (m: MatchRow, playerId: number): boolean => m.side1.includes(playerId) || m.side2.includes(playerId);
 
+/** una tabla en el orden de la clasificación: elo, luego victorias, luego nombre. */
+const ranked = (table: TableEntry[], players: Map<number, PlayerDto>): TableEntry[] =>
+  table
+    .filter((e) => players.has(e.id))
+    .sort((a, b) => b.rating - a.rating || b.wins - a.wins || players.get(a.id)!.name.localeCompare(players.get(b.id)!.name));
+
+type Ranks = Map<number, number>;
+
+/** puesto de cada jugador justo antes y justo después de cada partido, por id de partido. */
+function rankHistory({ matches, tables }: SeasonReplay, players: Map<number, PlayerDto>): Map<number, { before: Ranks; after: Ranks }> {
+  const afters = matches.map((m): Ranks => new Map(ranked(tables.get(m.id)!, players).map((e, i) => [e.id, i + 1])));
+  return new Map(matches.map((m, i) => [m.id, { before: afters[i - 1] ?? new Map(), after: afters[i]! }]));
+}
+
 /** clasificación de una temporada y modalidad: quien ha jugado, por elo. */
 export function standings(season: string, format: Format, now = Date.now()): StandingsDto {
-  const { matches, ratings, outcomes } = seasonReplay(season, format);
+  const { matches, outcomes, tables } = seasonReplay(season, format);
   const players = playerIndex();
   const since = now - RECENT_DAYS * DAY_MS;
-  const rows = [...ratings.entries()]
-    .map(([id, rating]) => {
-      const own = matches.filter((m) => plays(m, id));
-      const won = own.filter((m) => sidesOf(m, id).ownScore > sidesOf(m, id).rivalScore).length;
-      const recentDelta = own
-        .filter((m) => m.playedAt >= since)
-        .reduce((sum, m) => sum + playerDelta(m, outcomes.get(m.id), id), 0);
-      return { player: players.get(id)!, rating, wins: won, losses: own.length - won, recentDelta };
-    })
-    .filter((r) => r.player)
-    .sort((a, b) => b.rating - a.rating || b.wins - a.wins || a.player.name.localeCompare(b.player.name))
-    .map((r, i): StandingRow => ({ ...r, rank: i + 1 }));
+  const final = matches.length ? tables.get(matches.at(-1)!.id)! : [];
+  const rows = ranked(final, players).map((e, i): StandingRow => {
+    const own = matches.filter((m) => plays(m, e.id));
+    const recentDelta = own
+      .filter((m) => m.playedAt >= since)
+      .reduce((sum, m) => sum + playerDelta(m, outcomes.get(m.id), e.id), 0);
+    return { player: players.get(e.id)!, rating: e.rating, wins: e.wins, losses: own.length - e.wins, recentDelta, rank: i + 1 };
+  });
   return { season, format, matchCount: matches.length, rows };
+}
+
+/** la clasificación tras cada partido de la temporada: lo que pinta su evolución. */
+export function rankTimeline(season: string, format: Format): RankTimelineDto {
+  const replay = seasonReplay(season, format);
+  const players = playerIndex();
+  const history = rankHistory(replay, players);
+  const steps = replay.matches.map(
+    (m): RankStep => ({
+      matchId: m.id,
+      playedAt: m.playedAt,
+      sides: [m.side1, m.side2],
+      score: [m.score1, m.score2],
+      ranks: Object.fromEntries(history.get(m.id)!.after),
+    }),
+  );
+  const ids = new Set(replay.matches.flatMap((m) => [...m.side1, ...m.side2]));
+  return { season, format, players: [...ids].flatMap((id) => players.get(id) ?? []), steps };
 }
 
 /** temporadas con partidos más la actual, la más reciente primero, con su podio por modalidad. */
@@ -69,9 +99,15 @@ export function seasonMatchList(
   filter: { format?: Format; playerId?: number } = {},
 ): MatchDto[] {
   const players = playerIndex();
-  const outcomes = new Map(FORMATS.flatMap((f) => [...seasonReplay(season, f).outcomes]));
+  const replays = FORMATS.map((f) => seasonReplay(season, f));
+  const outcomes = new Map(replays.flatMap((r) => [...r.outcomes]));
+  const ranks = new Map(replays.flatMap((r) => [...rankHistory(r, players)]));
   const dto = (ids: number[]) => ids.map((id) => players.get(id)!).filter(Boolean);
   const empty = (ids: number[]) => ({ before: ids.map(() => 0), expected: ids.map(() => 0), deltas: ids.map(() => 0) });
+  const rankOf = (matchId: number, ids: number[]) => {
+    const moved = ranks.get(matchId);
+    return { rankBefore: ids.map((id) => moved?.before.get(id) ?? null), rankAfter: ids.map((id) => moved?.after.get(id) ?? 0) };
+  };
   return seasonMatches(season, filter.format)
     .filter((m) => filter.playerId === undefined || plays(m, filter.playerId))
     .reverse()
@@ -84,8 +120,8 @@ export function seasonMatchList(
         season: m.season,
         playedAt: m.playedAt,
         sides: [
-          { players: dto(m.side1), score: m.score1, before: one.before, expected: one.expected, deltas: one.deltas },
-          { players: dto(m.side2), score: m.score2, before: two.before, expected: two.expected, deltas: two.deltas },
+          { players: dto(m.side1), score: m.score1, ...one, ...rankOf(m.id, m.side1) },
+          { players: dto(m.side2), score: m.score2, ...two, ...rankOf(m.id, m.side2) },
         ],
         multiplier: outcome?.multiplier ?? 1,
         recordedBy: players.get(m.recordedBy)!,

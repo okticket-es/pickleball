@@ -1,4 +1,5 @@
-<!-- clasificación de la temporada (pestaña): podio, el resto por elo con su cambio de la semana y registrar partido -->
+<!-- clasificación de la temporada (pestaña): podio, el resto por elo con su cambio de la semana, su evolución partido
+     a partido y registrar partido -->
 <script lang="ts">
   import { FORMAT, type Format, type StandingRow } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
@@ -6,6 +7,7 @@
   import Delta from '$lib/components/Delta.svelte';
   import Fab from '$lib/components/Fab.svelte';
   import Icon from '$lib/components/Icon.svelte';
+  import RankChart from '$lib/components/RankChart.svelte';
   import SeasonPicker from '$lib/components/SeasonPicker.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import { dayMonth, seasonEnd, winRate } from '$lib/format';
@@ -14,6 +16,8 @@
 
   let { data } = $props();
 
+  // con un solo partido no hay evolución que ver
+  const MIN_TIMELINE_STEPS = 2;
   // el primero en medio, más alto; segundo a la izquierda y tercero a la derecha
   const PODIUM_ORDER = [1, 0, 2];
   const PODIUM_LOOK = [
@@ -100,6 +104,10 @@
         </li>
       {/each}
     </ol>
+  {/if}
+
+  {#if data.timeline.steps.length >= MIN_TIMELINE_STEPS}
+    <RankChart timeline={data.timeline} me={data.me?.id ?? null} />
   {/if}
 </main>
 

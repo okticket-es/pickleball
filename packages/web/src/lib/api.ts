@@ -7,6 +7,7 @@ import type {
   MeDto,
   NewPlayerBody,
   ProfileDto,
+  RankTimelineDto,
   RosterPlayerDto,
   SeasonDto,
   StandingsDto,
@@ -58,6 +59,9 @@ export const api = {
   seasons: (f: Fetch = fetch) => request<SeasonDto[]>(f, 'GET', '/seasons'),
   standings: (f: Fetch, season?: string, format?: Format) =>
     request<StandingsDto>(f, 'GET', `/seasons/standings${query({ season, format })}`),
+  /** la clasificación tras cada partido de la temporada. */
+  rankTimeline: (f: Fetch, season?: string, format?: Format) =>
+    request<RankTimelineDto>(f, 'GET', `/seasons/timeline${query({ season, format })}`),
   /** sin modalidad, las dos; con `player`, solo los suyos. */
   matches: (f: Fetch, season?: string, format?: Format, player?: number) =>
     request<MatchDto[]>(f, 'GET', `/matches${query({ season, format, player: player?.toString() })}`),

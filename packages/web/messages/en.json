@@ -121,5 +121,11 @@
   "elo_point_start": "Season start · {rating}",
   "elo_point_match": "{score} vs {rivals}",
   "elo_point_partner": "with {partner}",
-  "elo_point_open": "See match"
+  "elo_point_open": "See match",
+  "rank_ordinal": "#{rank}",
+  "rank_enter": "enters {rank}",
+  "rank_chart": "Standings over the season",
+  "rank_chart_aria": "How the standings of {count} players moved over {matches} matches",
+  "rank_point_match": "{one} {score} {two}",
+  "rank_no_change": "No change in the standings"
 }

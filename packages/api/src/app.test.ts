@@ -5,7 +5,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Hono } from 'hono';
-import type { MatchDto, ProfileDto, RosterPlayerDto, SeasonDto, StandingsDto } from '@pickleball/contracts';
+import type { MatchDto, ProfileDto, RankTimelineDto, RosterPlayerDto, SeasonDto, StandingsDto } from '@pickleball/contracts';
 import type { AppEnv } from './app-env.js';
 
 process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), 'pickleball-')), 'test.db');
@@ -112,6 +112,38 @@ test('un partido mueve el elo según el margen y se puede corregir y borrar', as
 
   assert.equal((await call(`/api/matches/${id}`, 0, { method: 'DELETE' })).status, 200);
   assert.equal((await json<StandingsDto>(call('/api/seasons/standings'))).rows.length, 0);
+});
+
+test('cada partido dice el puesto de antes y de después, y la evolución da la tabla tras cada uno', async () => {
+  const singles = (side1: number, side2: number, score2: number) =>
+    json<{ id: number }>(post('/api/matches', { format: 'singles', side1: [side1], side2: [side2], score1: 7, score2 }));
+  const first = await singles(1, 2, 4);
+  // el 3 entra arrasando al líder: él sube al 1.º, el 1 baja al 2.º y el 2 baja al 3.º sin jugar
+  const second = await singles(3, 1, 0);
+
+  const [latest, earlier] = await json<MatchDto[]>(call('/api/matches?format=singles'));
+  assert.deepEqual(
+    latest!.sides.map((s) => [s.rankBefore, s.rankAfter]),
+    [[[null], [1]], [[1], [2]]],
+  );
+  assert.deepEqual(
+    earlier!.sides.map((s) => [s.rankBefore, s.rankAfter]),
+    [[[null], [1]], [[null], [2]]],
+  );
+
+  const timeline = await json<RankTimelineDto>(call('/api/seasons/timeline?format=singles'));
+  assert.deepEqual(timeline.steps.map((s) => [s.matchId, s.ranks]), [
+    [first.id, { 1: 1, 2: 2 }],
+    [second.id, { 3: 1, 1: 2, 2: 3 }],
+  ]);
+  const table = await json<StandingsDto>(call('/api/seasons/standings?format=singles'));
+  assert.deepEqual(
+    table.rows.map((r) => [r.player.id, r.rank]),
+    Object.entries(timeline.steps.at(-1)!.ranks).map(([id, rank]) => [Number(id), rank]).sort((a, b) => a[1]! - b[1]!),
+  );
+  assert.equal(timeline.players.length, 3);
+
+  await Promise.all([first, second].map(({ id }) => call(`/api/matches/${id}`, 0, { method: 'DELETE' })));
 });
 
 test('alta de un compañero que aún no ha entrado, solo de okticket.es', async () => {
