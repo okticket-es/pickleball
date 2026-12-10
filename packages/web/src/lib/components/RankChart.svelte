@@ -1,8 +1,9 @@
 <!-- evolución de la clasificación en la temporada, por días (juan, 10/12): una línea por jugador con su puesto al acabar
      cada día con partidos, el 1.º arriba. todas en gris salvo la del jugador elegido (quien mira, o el líder si no ha
      jugado), y el nombre de cada uno al final de su línea, en su puesto actual (las filas no se pisan). como la curva de
-     elo: ratón, dedo o flechas eligen un día y la franja de debajo dice cuántos partidos hubo y qué puestos cambiaron
-     respecto al día anterior; sin día elegido, el último. tocar un nombre o las flechas arriba y abajo cambian de jugador -->
+     elo: ratón, dedo o flechas eligen un día y la franja de debajo dice cuál y cuántos partidos hubo (los cambios de
+     puesto se leen en las líneas, sin texto: juan, 10/12); sin día elegido, el último. tocar un nombre o las flechas
+     arriba y abajo cambian de jugador -->
 <script lang="ts">
   import type { RankTimelineDto } from '@pickleball/contracts';
   import { dayLabel, ordinal } from '$lib/format';
@@ -45,27 +46,15 @@
   });
   const focusLine = $derived(geometry.lines.find((l) => l.id === focus)!);
 
-  // el día elegido (o el último): cuántos partidos y qué puestos se movieron respecto al anterior, el mejor primero
+  // el día elegido (o el último) y cuántos partidos hubo
   const detail = $derived.by(() => {
-    const index = slider.active ?? last;
-    const step = timeline.steps[index]!;
-    const before = timeline.steps[index - 1]?.ranks ?? {};
-    const moves = Object.keys(step.ranks)
-      .map(Number)
-      .filter((id) => before[id] !== step.ranks[id])
-      .sort((a, b) => step.ranks[a]! - step.ranks[b]!)
-      .map((id) => {
-        const [was, now] = [before[id], step.ranks[id]!];
-        return {
-          id,
-          text: `${nameOf(id)} ${was === undefined ? m.rank_enter({ rank: ordinal(now) }) : `${ordinal(was)} → ${ordinal(now)}`}`,
-          tone: was === undefined ? '' : now < was ? 'up' : 'down',
-        };
-      });
-    return { day: dayLabel(step.playedAt), matches: m.rank_day_matches({ count: step.matches }), moves };
+    const step = timeline.steps[slider.active ?? last]!;
+    const rank = step.ranks[focus];
+    return { day: dayLabel(step.playedAt), matches: m.rank_day_matches({ count: step.matches }), rank };
   });
+  // quien no ve las líneas oye el puesto del jugador elegido ese día
   const valueText = $derived(
-    [detail.day, detail.matches, detail.moves.map((mv) => mv.text).join(', ') || m.rank_no_change()].join(', '),
+    [detail.day, detail.matches, detail.rank === undefined ? null : `${nameOf(focus)} ${ordinal(detail.rank)}`].filter(Boolean).join(', '),
   );
 
   function keys(event: KeyboardEvent) {
@@ -136,14 +125,7 @@
       {/each}
     </svg>
     <div class="detail" data-no-pick>
-      <span class="detail-line"><strong>{detail.day}</strong> · <span class="soft">{detail.matches}</span></span>
-      <span class="detail-line">
-        {#each detail.moves as move, i (move.id)}
-          {#if i > 0}<span class="soft">{' · '}</span>{/if}<span class="move {move.tone}" class:mine={move.id === focus}>{move.text}</span>
-        {:else}
-          <span class="soft">{m.rank_no_change()}</span>
-        {/each}
-      </span>
+      <strong>{detail.day}</strong> · <span class="soft">{detail.matches}</span>
     </div>
   </div>
 </div>
@@ -219,27 +201,13 @@
     font-weight: 800;
   }
   .detail {
-    min-height: 52px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
     font-size: 12px;
-  }
-  .detail-line {
     line-height: 1.4;
   }
   .soft {
     color: var(--ink-soft);
   }
-  .detail strong,
-  .move.mine {
+  .detail strong {
     font-weight: 700;
-  }
-  .move.up {
-    color: var(--green-ink);
-  }
-  .move.down {
-    color: var(--red-ink);
   }
 </style>
