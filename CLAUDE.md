@@ -52,6 +52,17 @@ pnpm db:generate --name=<slug>   # migración tras cambiar db/schema.ts
 pnpm run deploy       # imagen aquí → docker load en gw-ia → compose up (solo commits)
 ```
 
+## flujo de cada cambio (juan, 10/12: siempre, sin preguntar)
+
+verificado un cambio (`pnpm check`, `pnpm test`, `pnpm build` y, si se ve, probado en el navegador), sin pedir permiso:
+1. commit: conventional en español con t#803 y el trailer `Co-Authored-By` del modelo, con
+   `git -c commit.gpgsign=false commit --no-verify`
+2. `pnpm run version:bump` y su commit `chore: <versión> (t#803)`
+3. `git push` (origin = github `okticket-es/pickleball`, privado; push a main incluido)
+4. `pnpm run deploy` y comprobar que la salud da la versión nueva
+
+un cambio que no toca la app (solo docs) se commitea y se sube, sin versión ni deploy
+
 ## despliegue
 
 - `/srv/pickleball` en gw-ia: compose, `.env` (OIDC_CLIENT_ID/SECRET) y volumen `pickleball-datos`. el compose vive
