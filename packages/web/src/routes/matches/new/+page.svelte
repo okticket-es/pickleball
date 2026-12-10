@@ -177,7 +177,6 @@
   {#if failure}<p class="error" role="alert">{failure}</p>{/if}
 
   <div class="actions">
-    <p class="note">{m.save_note()}</p>
     <button type="submit" class="save" disabled={saving}>{m.save_match()}</button>
     {#if data.editing}
       <button type="button" class="delete" onclick={remove}>{m.delete_match()}</button>
@@ -256,12 +255,6 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-  }
-  .note {
-    margin: 0;
-    font-size: 11px;
-    color: var(--ink-soft);
-    text-align: center;
   }
   .save {
     height: 52px;

@@ -35,6 +35,8 @@ https://pickleball.ia.okticket.io. diseño original: https://claude.ai/artifact/
 - `TabBar` siempre (salvo /login), con la pestaña madre marcada en las que cuelgan
 - cuerpo `.page` claro; lo destacado en `.card-navy`; la acción principal en verde (`Fab` en las listas)
 - temporada y modalidad son filtros de la url (`setSearchParams`, sin apilar historial), nunca pantallas
+- sin pistas en la ui (juan, 10/12): ni textos de ayuda, ni tooltips, ni líneas de reglas («a 7, gana por 2»).
+  errores, vacíos y la página /elo sí
 
 ## comandos
 

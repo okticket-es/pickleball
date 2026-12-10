@@ -11,7 +11,7 @@
   import { goto } from '$app/navigation';
   import { api, ApiError } from '$lib/api';
   import { keepAwake } from '$lib/keep-awake';
-  import { firstNames, formatLabel, percent } from '$lib/format';
+  import { firstNames, percent } from '$lib/format';
   import { ratingsOf } from '$lib/ratings';
   import { clearScorer, loadScorer, saveScorer, type ScorerSnapshot } from '$lib/scorer-store';
   import { EMPTY_SLOTS, sidesOf, teamSlots } from '$lib/slots';
@@ -136,7 +136,6 @@
 
 <main class="page">
   {#if !game}
-    <p class="lead">{m.scorer_setup()}</p>
     <Segmented
       label={m.format_label()}
       value={format}
@@ -149,7 +148,6 @@
     <TeamPicker bind:players bind:slots {format} />
     <button type="button" class="primary" disabled={!ready} onclick={start}>{m.scorer_start()}</button>
   {:else}
-    <p class="rules">{m.scorer_rules({ format: formatLabel(game.format) })}</p>
     {#if game.winner !== null}
       <div class="over-card">
         <strong>{m.game_over({ names: game.names(game.winner) })}</strong>
@@ -198,7 +196,6 @@
           {/each}
         </div>
       {/each}
-      <p class="stake-hint">{m.elo_at_stake_hint()}</p>
     </section>
 
     <div class="controls">
@@ -210,12 +207,6 @@
 </main>
 
 <style>
-  .rules,
-  .lead {
-    margin: 0;
-    font-size: 13px;
-    color: var(--ink-soft);
-  }
   .primary,
   .secondary {
     height: 52px;
@@ -367,11 +358,6 @@
     padding-top: 4px;
   }
   .none {
-    font-size: 12px;
-    color: var(--on-dark-soft);
-  }
-  .stake-hint {
-    margin: 4px 0 0;
     font-size: 12px;
     color: var(--on-dark-soft);
   }

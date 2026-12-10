@@ -25,7 +25,6 @@
     <Icon name="google" size={20} stroke={0} />
     {m.login_google()}
   </a>
-  <p class="hint">{m.login_only_company()}</p>
 </main>
 
 <style>
@@ -79,10 +78,5 @@
   }
   .google :global(svg) {
     fill: currentColor;
-  }
-  .hint {
-    margin: 0;
-    font-size: 13px;
-    color: var(--on-dark-soft);
   }
 </style>

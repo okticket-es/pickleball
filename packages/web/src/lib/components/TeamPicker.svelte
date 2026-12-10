@@ -80,7 +80,6 @@
     {/each}
   </div>
 
-  <span class="label">{m.pick_hint()}</span>
   <input class="search" type="search" bind:value={query} placeholder={m.search_player()} aria-label={m.search_player()} autocomplete="off" />
   <div class="roster">
     {#each visible as player (player.id)}
@@ -110,7 +109,6 @@
         <span class="label">{m.add_player_email()}</span>
         <input bind:value={email} type="email" required autocomplete="off" />
       </label>
-      <p class="hint">{m.add_player_hint()}</p>
       {#if addError}<p class="error" role="alert">{addError}</p>{/if}
       <div class="add-actions">
         <button type="button" class="ghost" onclick={() => (adding = false)}>{m.cancel()}</button>
@@ -241,11 +239,6 @@
     padding: 0 12px;
     background: var(--mist);
     color: var(--ink);
-  }
-  .hint {
-    margin: 0;
-    font-size: 12px;
-    color: var(--ink-soft);
   }
   .error {
     margin: 0;

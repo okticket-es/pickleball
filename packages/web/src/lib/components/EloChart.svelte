@@ -1,7 +1,8 @@
 <!-- curva de elo de un jugador en la temporada. al pasar el ratón, tocar o recorrer con las flechas, cada punto dice qué
      partido lo movió (cuándo, marcador, compañero, rivales, cambio y elo resultante) y enlaza a su tarjeta en la lista.
      el detalle va en una franja fija bajo el dibujo, nunca encima: flotando tapaba los puntos que quedaban debajo (el
-     ratón no llegaba a ellos) y en el móvil el dedo lo taparía a él. sin punto elegido, la franja explica cómo usarlo -->
+     ratón no llegaba a ellos) y en el móvil el dedo lo taparía a él. sin punto elegido, enseña el último (sin pistas de
+     uso: juan, 10/12) -->
 <script lang="ts">
   import type { EloPoint, MatchDto } from '@pickleball/contracts';
   import Delta from './Delta.svelte';
@@ -40,9 +41,9 @@
   });
   const change = $derived(series[last]!.rating - series[0]!.rating);
 
+  // sin punto elegido, la franja enseña el último: el partido que dejó el elo como está
   const detail = $derived.by(() => {
-    if (active === null) return null;
-    const point = series[active]!;
+    const point = series[active ?? last]!;
     const match = matches.find((candidate) => candidate.id === point.matchId);
     if (!match) return { point, match: null };
     const own = match.sides.findIndex((side) => side.players.some((p) => p.id === playerId));
@@ -108,7 +109,6 @@
     role="slider"
     tabindex="0"
     aria-label={m.elo_chart()}
-    aria-describedby="elo-chart-hint"
     aria-valuemin={0}
     aria-valuemax={last}
     aria-valuenow={active ?? last}
@@ -156,10 +156,8 @@
           <Delta value={detail.delta} /> → <span class="num">{detail.point.rating}</span> ·
           <a href="#match-{detail.match.id}">{m.elo_point_open()}</a>
         </span>
-      {:else if detail}
-        <span class="detail-line"><strong>{m.elo_point_start({ rating: detail.point.rating })}</strong></span>
       {:else}
-        <span id="elo-chart-hint" class="detail-line soft">{m.elo_chart_hint()}</span>
+        <span class="detail-line"><strong>{m.elo_point_start({ rating: detail.point.rating })}</strong></span>
       {/if}
     </div>
   </div>

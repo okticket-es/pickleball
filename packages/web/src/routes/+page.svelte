@@ -94,7 +94,7 @@
             </span>
             <span class="score">
               <span class="num row-elo">{row.rating}</span>
-              <span title={m.standings_recent_hint()}><Delta value={row.recentDelta} /></span>
+              <Delta value={row.recentDelta} />
             </span>
           </a>
         </li>
