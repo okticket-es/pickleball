@@ -1,11 +1,23 @@
-<!-- marcador en vivo (pestaña): preparación (modalidad y jugadores) y el partido punto a punto. un toque en un equipo es un
+<!-- marcador en vivo (pestaña): preparación (modalidad y jugadores, elegidos a mano o sorteados entre los presentes con
+     MatchDraw) y el partido punto a punto. un toque en un equipo es un
      punto suyo; cada lado enseña su probabilidad de ganar y cada jugador el elo que se espera que gane o pierda desde ese
      marcador (contracts/live-odds.ts). sin saque: solo cuenta puntos. deshacer y, al acabar, guardar de un toque o
      revisar en el formulario relleno -->
 <script lang="ts">
-  import { FORMAT, liveOdds, seasonOf, winnerOf, type Format, type PlayerDto, type Score, type Side } from '@pickleball/contracts';
+  import {
+    FORMAT,
+    liveOdds,
+    seasonOf,
+    winnerOf,
+    type DrawnMatch,
+    type Format,
+    type PlayerDto,
+    type Score,
+    type Side,
+  } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
   import Delta from '$lib/components/Delta.svelte';
+  import MatchDraw from '$lib/components/MatchDraw.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import TeamPicker from '$lib/components/TeamPicker.svelte';
   import { goto } from '$app/navigation';
@@ -13,13 +25,17 @@
   import { keepAwake } from '$lib/keep-awake';
   import { firstNames, percent } from '$lib/format';
   import { ratingsOf } from '$lib/ratings';
+  import { drawStore } from '$lib/draw-store';
   import { clearScorer, loadScorer, saveScorer, type ScorerSnapshot } from '$lib/scorer-store';
-  import { EMPTY_SLOTS, sidesOf, teamSlots } from '$lib/slots';
+  import { EMPTY_SLOTS, sidesOf, slotsOf, teamSlots } from '$lib/slots';
   import * as m from '$lib/paraglide/messages';
 
   let { data } = $props();
 
   const SIDES: Side[] = [0, 1];
+  // los equipos se eligen a mano o se sortean entre los presentes
+  const SETUP = { pick: 'pick', draw: 'draw' } as const;
+  type SetupMode = (typeof SETUP)[keyof typeof SETUP];
   // un toque corto por punto; al acabar, dos
   const TAP_VIBRATION_MS = 15;
   const GAME_OVER_VIBRATION = [60, 40, 60];
@@ -27,13 +43,16 @@
   const MIN_CHANCE = 0.01;
   const MAX_CHANCE = 0.99;
   const restored = loadScorer();
+  const initialFormat = restored?.format ?? FORMAT.doubles;
 
   // la preparación arranca con lo que trae la carga y desde ahí es del usuario: copiarlo una vez es lo buscado
   // svelte-ignore state_referenced_locally
   const { players: loaded, me } = data;
   let players = $state(loaded);
   let snapshot = $state<ScorerSnapshot | null>(restored);
-  let format = $state<Format>(restored?.format ?? FORMAT.doubles);
+  let format = $state<Format>(initialFormat);
+  // con una ronda sorteada de esta modalidad, se vuelve a ella para jugar el siguiente partido
+  let mode = $state<SetupMode>(drawStore.load()?.round?.format === initialFormat ? SETUP.draw : SETUP.pick);
   let slots = $state(restored?.slots ?? [me!.id, ...EMPTY_SLOTS.slice(1)]);
   let saving = $state(false);
   let saveError = $state<string | null>(null);
@@ -45,6 +64,11 @@
   function start() {
     snapshot = { format, slots, score: [0, 0], history: [] };
     saveScorer(snapshot);
+  }
+
+  function startDrawn(match: DrawnMatch) {
+    slots = slotsOf(match[0], match[1]);
+    start();
   }
 
   function point(side: Side) {
@@ -145,8 +169,21 @@
         { value: FORMAT.singles, label: m.format_singles() },
       ]}
     />
-    <TeamPicker bind:players bind:slots {format} />
-    <button type="button" class="primary" disabled={!ready} onclick={start}>{m.scorer_start()}</button>
+    <Segmented
+      label={m.setup_mode()}
+      value={mode}
+      onchange={(v: SetupMode) => (mode = v)}
+      options={[
+        { value: SETUP.pick, label: m.setup_pick() },
+        { value: SETUP.draw, label: m.setup_draw() },
+      ]}
+    />
+    {#if mode === SETUP.draw}
+      <MatchDraw {players} {format} ratings={data.ratings} me={me!.id} onstart={startDrawn} />
+    {:else}
+      <TeamPicker bind:players bind:slots {format} />
+      <button type="button" class="primary" disabled={!ready} onclick={start}>{m.scorer_start()}</button>
+    {/if}
   {:else}
     {#if game.winner !== null}
       <div class="over-card">

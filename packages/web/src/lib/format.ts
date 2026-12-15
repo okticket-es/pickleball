@@ -67,4 +67,7 @@ export const deltaTone = (delta: number): 'up' | 'down' | 'flat' => (delta > 0 ?
 export const joinNames = (names: string[]): string =>
   names.length === 2 ? m.names_join({ a: names[0]!, b: names[1]! }) : (names[0] ?? '');
 
+/** «Ana, Pablo y Lucía»: cualquier número de nombres, en el idioma activo. */
+export const listNames = (names: string[]): string => new Intl.ListFormat(getLocale(), { type: 'conjunction' }).format(names);
+
 export const firstNames = (names: string[]): string => joinNames(names.map((n) => n.split(' ')[0] ?? n));

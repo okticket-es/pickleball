@@ -3,7 +3,7 @@
 // con la probabilidad que hace que, desde 0–0, gane el partido con la probabilidad de elo (media contra media). el elo
 // de un final solo depende de quién gana y por cuánto, así que los finales se agrupan por ganador y margen (desde el
 // 6–6 todos son por 2). el marcador no sigue el saque: cuenta puntos y nada más
-import { expectedScore, matchElo, teamRating } from './elo.js';
+import { matchElo, sideChance } from './elo.js';
 import { TARGET_POINTS, WIN_BY, winnerOf, type Score, type Side } from './match.js';
 
 // la bisección acota la probabilidad por punto a 2^-40: de sobra para un porcentaje
@@ -64,7 +64,7 @@ export interface Outcome {
 
 /** cómo puede acabar el partido desde `score` para cada lado, con los ratings de antes de jugarlo. */
 export function liveOdds(side1: readonly number[], side2: readonly number[], score: Readonly<Score>): [Outcome, Outcome] {
-  const q = pointOdds(expectedScore(teamRating(side1), teamRating(side2)));
+  const q = pointOdds(sideChance(side1, side2));
   const finishes = finishesFrom(score, q);
   const outcome = (winner: Side): Outcome => {
     const weights = marginsOf(finishes, winner);

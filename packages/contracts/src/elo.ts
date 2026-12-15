@@ -24,6 +24,10 @@ export const expectedScore = (rating: number, opponent: number): number =>
 export const teamRating = (ratings: readonly number[]): number =>
   ratings.reduce((sum, r) => sum + r, 0) / ratings.length;
 
+/** probabilidad de que gane el lado 1: su media frente a la de los rivales (lo que esperan el marcador y el sorteo). */
+export const sideChance = (side1: readonly number[], side2: readonly number[]): number =>
+  expectedScore(teamRating(side1), teamRating(side2));
+
 /** factor del margen: ×1 si se gana por 2, ~×1,9 con un 7–0; menos si ganó el favorito (`winnerEdge` > 0), más si el tapado. */
 export function marginMultiplier(margin: number, winnerEdge: number): number {
   const mov = Math.log(Math.max(margin, WIN_BY) + 1) / Math.log(WIN_BY + 1);
