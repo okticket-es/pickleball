@@ -3,6 +3,7 @@
 <script lang="ts">
   import type { Format, RosterPlayerDto } from '@pickleball/contracts';
   import Avatar from './Avatar.svelte';
+  import RosterChips from './RosterChips.svelte';
   import { api, ApiError } from '$lib/api';
   import { teamSlots, type Slots } from '$lib/slots';
   import * as m from '$lib/paraglide/messages';
@@ -13,17 +14,12 @@
     slots = $bindable(),
   }: { players: RosterPlayerDto[]; format: Format; slots: Slots } = $props();
 
-  // los habituales que caben sin buscar; el resto, con «ver todos» o el buscador
-  const PREVIEW = 9;
-
   // null: el primer hueco libre (o el primero, si están todos)
   let active = $state<number | null>(null);
   let adding = $state(false);
   let name = $state('');
   let email = $state('');
   let addError = $state<string | null>(null);
-  let query = $state('');
-  let showAll = $state(false);
 
   const teams = $derived(teamSlots(format));
   const order = $derived(teams.flat());
@@ -31,17 +27,12 @@
     active !== null && order.includes(active) ? active : (order.find((k) => slots[k] === null) ?? order[0]!),
   );
   const byId = $derived(new Map(players.map((p) => [p.id, p])));
-  const used = $derived(new Set(order.map((k) => slots[k])));
-  const fold = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-  const found = $derived(query.trim() ? players.filter((p) => fold(p.name).includes(fold(query.trim()))) : players);
-  const visible = $derived(query.trim() || showAll ? found : found.slice(0, PREVIEW));
-  const hidden = $derived(found.length - visible.length);
+  const used = $derived(new Set(order.map((k) => slots[k]).filter((id): id is number => id !== null)));
 
   function pick(id: number) {
     const next = slots.map((s) => (s === id ? null : s));
     next[current] = id;
     slots = next;
-    query = '';
     active = order.find((k) => next[k] === null) ?? order[(order.indexOf(current) + 1) % order.length]!;
   }
 
@@ -80,24 +71,7 @@
     {/each}
   </div>
 
-  <input class="search" type="search" bind:value={query} placeholder={m.search_player()} aria-label={m.search_player()} autocomplete="off" />
-  <div class="roster">
-    {#each visible as player (player.id)}
-      <button type="button" class="chip" class:used={used.has(player.id)} onclick={() => pick(player.id)}>
-        <Avatar {player} size={28} />
-        {player.shortName}
-      </button>
-    {/each}
-    {#if hidden > 0}
-      <button type="button" class="chip more" onclick={() => (showAll = true)}>{m.show_all_players({ count: hidden })}</button>
-    {/if}
-    {#if query.trim() && found.length === 0}
-      <span class="none">{m.no_player_found()}</span>
-    {/if}
-    <button type="button" class="chip add" aria-expanded={adding} onclick={() => (adding = !adding)}>
-      + {m.add_player()}
-    </button>
-  </div>
+  <RosterChips {players} selected={used} onpick={pick} onadd={() => (adding = !adding)} {adding} />
 
   {#if adding}
     <form class="add-form" onsubmit={add}>
@@ -176,47 +150,6 @@
     background: var(--line);
     color: var(--ink);
     font-weight: 800;
-  }
-  .roster {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .chip {
-    height: 36px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    padding: 0 12px 0 4px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: var(--paper);
-    color: var(--ink);
-    font-size: 13px;
-    font-weight: 600;
-    box-shadow: var(--shadow-card);
-  }
-  .chip.used {
-    background: var(--green);
-    color: var(--ink);
-  }
-  .chip.add,
-  .chip.more {
-    padding: 0 12px;
-    color: var(--green-ink);
-  }
-  .search {
-    height: var(--touch);
-    border: 0;
-    border-radius: var(--radius-s);
-    padding: 0 12px;
-    background: var(--paper);
-    box-shadow: var(--shadow-card);
-  }
-  .none {
-    align-self: center;
-    font-size: 13px;
-    color: var(--ink-soft);
   }
   .add-form {
     padding: 12px;
