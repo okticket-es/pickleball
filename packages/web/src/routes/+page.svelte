@@ -63,7 +63,11 @@
             {#if look.first}<span class="crown"><Icon name="crown" size={20} /></span>{/if}
             <Avatar player={row.player} size={look.size} ring={look.first ? 'var(--green)' : 'var(--violet)'} />
             <span class="podium-name">{row.player.shortName}</span>
-            <span class="num podium-elo">{row.rating}</span>
+            <!-- en la misma línea que el elo: una línea más solo en quien jugó hoy descuadraría las columnas -->
+            <span class="podium-score">
+              <span class="num podium-elo">{row.rating}</span>
+              {#if row.todayDelta !== null}<Delta value={row.todayDelta} dark />{/if}
+            </span>
             <span class="block num" class:first={look.first} style:height="{look.block}px">{row.rank}</span>
           </a>
         </li>
@@ -137,6 +141,11 @@
     font-weight: 600;
     font-size: 13px;
     white-space: nowrap;
+  }
+  .podium-score {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
   }
   .podium-elo {
     font-size: 19px;
