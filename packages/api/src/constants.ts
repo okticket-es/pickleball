@@ -25,6 +25,4 @@ export const PUBLIC_API_PATHS = ['/api/health', '/api/version', OIDC_PATH];
 // lados de un partido en match_player.side
 export const SIDE = { one: 1, two: 2 } as const;
 
-// la «racha» de la clasificación: cambio de elo de los últimos días
-export const RECENT_DAYS = 7;
 export const PODIUM_SIZE = 3;

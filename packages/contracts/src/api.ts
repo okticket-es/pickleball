@@ -24,8 +24,8 @@ export interface StandingRow {
   rank: number;
   wins: number;
   losses: number;
-  /** suma de sus cambios de elo de los últimos días (RECENT_DAYS de la api). */
-  recentDelta: number;
+  /** suma de sus cambios de elo de hoy (día de madrid); null si hoy no ha jugado. */
+  todayDelta: number | null;
 }
 
 export interface StandingsDto {

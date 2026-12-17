@@ -98,7 +98,7 @@
             </span>
             <span class="score">
               <span class="num row-elo">{row.rating}</span>
-              <Delta value={row.recentDelta} />
+              {#if row.todayDelta !== null}<Delta value={row.todayDelta} />{/if}
             </span>
           </a>
         </li>

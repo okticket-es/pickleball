@@ -21,7 +21,7 @@ import {
 import { listPlayers, toPlayerDto } from '../queries/players.js';
 import { seasonCounts, seasonMatches, type MatchRow } from '../queries/matches.js';
 import { playerDelta, seasonReplay, type SeasonReplay, type TableEntry } from './ratings.js';
-import { DAY_MS, PODIUM_SIZE, RECENT_DAYS } from '../constants.js';
+import { PODIUM_SIZE } from '../constants.js';
 
 const playerIndex = (): Map<number, PlayerDto> => new Map(listPlayers().map((p) => [p.id, toPlayerDto(p)]));
 
@@ -46,18 +46,19 @@ function rankHistory({ matches, tables }: SeasonReplay, players: Map<number, Pla
   return new Map(matches.map((m, i) => [m.id, { before: afters[i - 1] ?? new Map(), after: afters[i]! }]));
 }
 
-/** clasificación de una temporada y modalidad: quien ha jugado, por elo. */
+/** clasificación de una temporada y modalidad: quien ha jugado, por elo, con lo que ha ganado o perdido hoy. */
 export function standings(season: string, format: Format, now = Date.now()): StandingsDto {
   const { matches, outcomes, tables } = seasonReplay(season, format);
   const players = playerIndex();
-  const since = now - RECENT_DAYS * DAY_MS;
+  // el cambio de cada fila es el de hoy en hora de madrid (juan, 17/12), como los días de la evolución
+  const today = dayOf(now);
+  const todays = matches.filter((m) => dayOf(m.playedAt) === today);
   const final = matches.length ? tables.get(matches.at(-1)!.id)! : [];
   const rows = ranked(final, players).map((e, i): StandingRow => {
     const own = matches.filter((m) => plays(m, e.id));
-    const recentDelta = own
-      .filter((m) => m.playedAt >= since)
-      .reduce((sum, m) => sum + playerDelta(m, outcomes.get(m.id), e.id), 0);
-    return { player: players.get(e.id)!, rating: e.rating, wins: e.wins, losses: own.length - e.wins, recentDelta, rank: i + 1 };
+    const played = todays.filter((m) => plays(m, e.id));
+    const todayDelta = played.length ? played.reduce((sum, m) => sum + playerDelta(m, outcomes.get(m.id), e.id), 0) : null;
+    return { player: players.get(e.id)!, rating: e.rating, wins: e.wins, losses: own.length - e.wins, todayDelta, rank: i + 1 };
   });
   return { season, format, matchCount: matches.length, rows };
 }

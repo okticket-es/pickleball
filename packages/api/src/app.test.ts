@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import type { Hono } from 'hono';
 import type { MatchDto, ProfileDto, RankTimelineDto, RosterPlayerDto, SeasonDto, StandingsDto } from '@pickleball/contracts';
 import type { AppEnv } from './app-env.js';
+import { DAY_MS } from './constants.js';
 
 process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), 'pickleball-')), 'test.db');
 
@@ -142,6 +143,27 @@ test('cada partido dice el puesto de antes y de después, y la evolución da la 
   assert.equal(timeline.players.length, 3);
 
   await Promise.all([first, second].map(({ id }) => call(`/api/matches/${id}`, 0, { method: 'DELETE' })));
+});
+
+test('el cambio de cada fila de la clasificación es el de hoy: lo de otros días no cuenta y quien no jugó hoy no lleva', async () => {
+  const singles = (side1: number, side2: number, score2: number, playedAt: number) =>
+    json<{ id: number }>(post('/api/matches', { format: 'singles', side1: [side1], side2: [side2], score1: 7, score2, playedAt }));
+  const now = Date.now();
+  const created = [await singles(1, 2, 4, now - DAY_MS), await singles(1, 3, 0, now - 2), await singles(2, 1, 5, now - 1)];
+  const [, ...todays] = created.map(({ id }) => id);
+
+  // lo que espera cada fila: la suma de sus cambios en los partidos de hoy (ayer puede ser otra temporada si hoy es día 1)
+  const matches = await json<MatchDto[]>(call('/api/matches?format=singles'));
+  const expected = new Map<number, number>();
+  matches
+    .filter((m) => todays.includes(m.id))
+    .flatMap((m) => m.sides.flatMap((s) => s.players.map((p, i) => [p.id, s.deltas[i]!] as const)))
+    .forEach(([id, delta]) => expected.set(id, (expected.get(id) ?? 0) + delta));
+  assert.equal(expected.size, 3);
+  const table = await json<StandingsDto>(call('/api/seasons/standings?format=singles'));
+  table.rows.forEach((r) => assert.equal(r.todayDelta, expected.get(r.player.id) ?? null, r.player.shortName));
+
+  await Promise.all(created.map(({ id }) => call(`/api/matches/${id}`, 0, { method: 'DELETE' })));
 });
 
 test('alta de un compañero que aún no ha entrado, solo de okticket.es', async () => {
