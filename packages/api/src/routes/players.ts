@@ -15,14 +15,14 @@ const newPlayer = z.object({
 const players = new Hono<AppEnv>();
 
 players.get('/', (c) =>
-  c.json(rosterFor(c.get('player').id).map(({ player, together }) => ({ ...toPlayerDto(player), together }))),
+  c.json(rosterFor(c.get('player').id).map(({ player, ...counts }) => ({ ...toPlayerDto(player), ...counts }))),
 );
 
 players.post('/', async (c) => {
   const body = newPlayer.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: 'invalid_player' }, 400);
   if (playerByEmail(body.data.email)) return c.json({ error: 'player_exists' }, 409);
-  return c.json({ ...toPlayerDto(insertPlayer(body.data)), together: 0 }, 201);
+  return c.json({ ...toPlayerDto(insertPlayer(body.data)), together: 0, playedToday: 0 }, 201);
 });
 
 players.get('/:id/profile', (c) => {

@@ -24,9 +24,12 @@ https://pickleball.ia.okticket.io. diseño original: https://claude.ai/artifact/
   esperado de cada jugador si gana y si pierde (`contracts/src/live-odds.ts`: puntos independientes calibrados para que
   el 0–0 dé la probabilidad de elo; al acabar sale el elo exacto)
 - sorteo (juan, 15/12; `contracts/src/draw.ts`, en «Sortear» de la preparación del marcador): de los presentes, la ronda
-  más igualada con azar. descansa quien no cabe en un partido completo, al azar y sin mirar el elo; el resto se reparte
+  más igualada con azar. descansa quien no cabe en un partido completo: quien más partidos lleva hoy (`playedToday` de la
+  lista de jugadores, juan 22/12) y, a igualdad, al azar, sin mirar el elo; el resto se reparte
   hacia el 50 % de `sideChance` (la previsión del marcador a 0–0) y se elige al azar entre los repartos a menos de
   `DRAW_SLACK` del mejor. presentes y última ronda en localStorage para jugar sus partidos seguidos
+- revancha (juan, 22/12): al acabar en el marcador, «Guardar y revancha» guarda y vuelve a 0–0 con los mismos equipos;
+  tras apuntar un partido, el aviso de guardado lleva «Revancha» al formulario con los mismos equipos y sin resultado
 - puestos: la repetición deja la tabla tras cada partido (`ratings.ts`) y `ranked` (`season-stats.ts`) la ordena como la
   clasificación (elo, victorias, nombre). de ahí salen el puesto de antes y de después de cada partido y la evolución
   (`GET /seasons/timeline`, por días de juego en hora de madrid; la gráfica no escribe los cambios de puesto, se leen en las líneas): un orden distinto en otro sitio haría que no casaran

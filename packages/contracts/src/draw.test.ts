@@ -12,7 +12,8 @@ const seeded = (seed: number) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
-const pool = (ratings: number[]): DrawPlayer[] => ratings.map((rating, i) => ({ id: i + 1, rating }));
+const pool = (ratings: number[], played: number[] = []): DrawPlayer[] =>
+  ratings.map((rating, i) => ({ id: i + 1, rating, played: played[i] ?? 0 }));
 const sorted = (ids: number[]) => [...ids].sort((a, b) => a - b);
 // cada partido como pares de lados ordenados, para comparar sin depender del orden
 const shape = (matches: DrawnMatch[]) => matches.map((m) => m.map(sorted).sort((a, b) => a[0]! - b[0]!)).sort((a, b) => a[0]![0]! - b[0]![0]!);
@@ -58,6 +59,17 @@ test('con todos al mismo elo es un sorteo puro: parejas y descansos cambian de u
   const five = pool(Array(5).fill(1000));
   const benched = new Set(SEEDS.map((seed) => drawMatches(five, FORMAT.doubles, seeded(seed)).bench[0]));
   assert.equal(benched.size, five.length);
+});
+
+test('descansa quien más partidos lleva hoy; entre los que llevan los mismos, al azar', () => {
+  // 1 y 2 aún no han jugado: juegan siempre. de los cuatro que llevan uno, descansan dos, y cada uno alguna vez
+  const players = pool(Array(6).fill(1000), [0, 0, 1, 1, 1, 1]);
+  const draws = SEEDS.map((seed) => drawMatches(players, FORMAT.doubles, seeded(seed)));
+  draws.forEach((d) => assert.ok(d.bench.every((id) => id > 2), `descansa ${d.bench}`));
+  assert.deepEqual(sorted([...new Set(draws.flatMap((d) => d.bench))]), [3, 4, 5, 6]);
+  // quien lleva dos descansa antes que quien lleva uno
+  const tired = pool(Array(5).fill(1000), [1, 1, 1, 1, 2]);
+  SEEDS.forEach((seed) => assert.deepEqual(drawMatches(tired, FORMAT.doubles, seeded(seed)).bench, [5]));
 });
 
 test('el sorteo queda a menos de DRAW_SLACK del mejor reparto posible (comparado con probarlos todos)', () => {

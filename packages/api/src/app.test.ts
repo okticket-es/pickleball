@@ -166,6 +166,20 @@ test('el cambio de cada fila de la clasificación es el de hoy: lo de otros día
   await Promise.all(created.map(({ id }) => call(`/api/matches/${id}`, 0, { method: 'DELETE' })));
 });
 
+test('la lista para elegir dice los partidos de hoy de cada uno, de cualquier modalidad', async () => {
+  const now = Date.now();
+  const created = await Promise.all([
+    post('/api/matches', { format: 'singles', side1: [1], side2: [2], score1: 7, score2: 4, playedAt: now - DAY_MS }),
+    post('/api/matches', { format: 'singles', side1: [1], side2: [3], score1: 7, score2: 1, playedAt: now - 2 }),
+    post('/api/matches', { ...DOUBLES, playedAt: now - 1 }),
+  ].map((r) => json<{ id: number }>(r)));
+  const doubles = [...DOUBLES.side1, ...DOUBLES.side2];
+  const expected = (id: number) => Number(id === 1 || id === 3) + Number(doubles.includes(id));
+  const roster = await json<RosterPlayerDto[]>(call('/api/players'));
+  roster.forEach((p) => assert.equal(p.playedToday, expected(p.id), p.shortName));
+  await Promise.all(created.map(({ id }) => call(`/api/matches/${id}`, 0, { method: 'DELETE' })));
+});
+
 test('alta de un compañero que aún no ha entrado, solo de okticket.es', async () => {
   assert.equal((await post('/api/players', { name: 'Elena Vidal', email: 'elena@gmail.com' })).status, 400);
   assert.equal((await post('/api/players', { name: 'Elena Vidal', email: 'Elena@okticket.es' })).status, 201);

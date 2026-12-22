@@ -1,8 +1,8 @@
 <!-- marcador en vivo (pestaña): preparación (modalidad y jugadores, elegidos a mano o sorteados entre los presentes con
      MatchDraw) y el partido punto a punto. un toque en un equipo es un
      punto suyo; cada lado enseña su probabilidad de ganar y cada jugador el elo que se espera que gane o pierda desde ese
-     marcador (contracts/live-odds.ts). sin saque: solo cuenta puntos. deshacer y, al acabar, guardar de un toque o
-     revisar en el formulario relleno -->
+     marcador (contracts/live-odds.ts). sin saque: solo cuenta puntos. deshacer y, al acabar, guardar de un toque, guardar
+     y empezar la revancha con los mismos equipos o revisar en el formulario relleno -->
 <script lang="ts">
   import {
     FORMAT,
@@ -20,7 +20,8 @@
   import MatchDraw from '$lib/components/MatchDraw.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import TeamPicker from '$lib/components/TeamPicker.svelte';
-  import { goto } from '$app/navigation';
+  import Toast from '$lib/components/Toast.svelte';
+  import { goto, invalidateAll } from '$app/navigation';
   import { api, ApiError } from '$lib/api';
   import { keepAwake } from '$lib/keep-awake';
   import { firstNames, percent } from '$lib/format';
@@ -56,6 +57,7 @@
   let slots = $state(restored?.slots ?? [me!.id, ...EMPTY_SLOTS.slice(1)]);
   let saving = $state(false);
   let saveError = $state<string | null>(null);
+  let savedToast = $state(false);
 
   const byId = $derived(new Map(players.map((p) => [p.id, p])));
   const ready = $derived(sidesOf(format, slots).every((ids) => ids.length === teamSlots(format)[0]!.length));
@@ -123,8 +125,9 @@
     if (playing) return keepAwake();
   });
 
-  // al acabar, guardar es un toque: jugadores, resultado y hora ya se saben. revisar va al formulario relleno
-  async function saveGame() {
+  // al acabar, guardar es un toque: jugadores, resultado y hora ya se saben. revisar va al formulario relleno. la
+  // revancha guarda y vuelve a 0–0 con los mismos equipos, con el elo ya movido por este partido
+  async function saveGame(rematch = false) {
     if (!snapshot || !game) return;
     saving = true;
     saveError = null;
@@ -138,6 +141,14 @@
         score2: game.score[1],
         playedAt,
       });
+      if (rematch) {
+        snapshot = { ...snapshot, score: [0, 0], history: [] };
+        saveScorer(snapshot);
+        await invalidateAll();
+        players = data.players;
+        savedToast = true;
+        return;
+      }
       const played = game.format;
       clearScorer();
       snapshot = null;
@@ -189,7 +200,10 @@
       <div class="over-card">
         <strong>{m.game_over({ names: game.names(game.winner) })}</strong>
         <span>{m.game_over_score({ score: `${Math.max(...game.score)}–${Math.min(...game.score)}` })}</span>
-        <button type="button" class="save-now" disabled={saving} onclick={saveGame}>{m.save_match()}</button>
+        <div class="save-actions">
+          <button type="button" class="save-now" disabled={saving} onclick={() => saveGame()}>{m.save_match()}</button>
+          <button type="button" class="save-now rematch" disabled={saving} onclick={() => saveGame(true)}>{m.save_and_rematch()}</button>
+        </div>
         <a href={game.saveHref} class="review">{m.review_before_saving()}</a>
         {#if saveError}<p class="save-error" role="alert">{saveError}</p>{/if}
       </div>
@@ -243,6 +257,10 @@
   {/if}
 </main>
 
+{#if savedToast}
+  <Toast ondone={() => (savedToast = false)}><strong>{m.match_saved()}</strong></Toast>
+{/if}
+
 <style>
   .primary,
   .secondary {
@@ -285,15 +303,25 @@
     font-family: var(--font-title);
     font-size: 24px;
   }
+  .save-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
   .save-now {
     height: 48px;
-    padding: 0 28px;
+    padding: 0 20px;
     border: 0;
     border-radius: var(--radius-pill);
     background: var(--navy);
     color: var(--paper);
     font-weight: 700;
     font-size: 16px;
+  }
+  .save-now.rematch {
+    background: var(--paper);
+    color: var(--ink);
   }
   .review {
     min-height: var(--touch);

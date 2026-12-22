@@ -12,6 +12,8 @@ export interface PlayerDto {
 /** un jugador para elegir en un partido, con cuántos ha jugado con quien pregunta (de compañero o de rival). */
 export interface RosterPlayerDto extends PlayerDto {
   together: number;
+  /** partidos de hoy (día de madrid, cualquier modalidad): el sorteo hace jugar antes a quien menos lleva. */
+  playedToday: number;
 }
 
 export interface MeDto extends PlayerDto {

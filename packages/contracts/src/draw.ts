@@ -1,5 +1,6 @@
 // sorteo de partidos (t#803, juan 15/12): de los presentes, los partidos más igualados posibles, pero al azar.
-// - descansa quien no cabe en un partido completo, elegido al azar y sin mirar el elo: así no descansan siempre los extremos
+// - descansa quien no cabe en un partido completo: quien más partidos lleva hoy (juan, 22/12: que nadie se quede fuera
+//   demasiado) y, a igualdad, al azar. sin mirar el elo: así no descansan siempre los extremos
 // - el resto se reparte para que cada partido quede cerca del 50 % (sideChance, la misma previsión que el marcador a 0–0):
 //   reinicios al azar y, en cada uno, intercambios de jugadores mientras mejoren. entre los repartos casi tan buenos como
 //   el mejor (su desviación media del 50 % lo supera en menos de DRAW_SLACK) se elige uno al azar
@@ -16,6 +17,8 @@ const EPSILON = 1e-12;
 export interface DrawPlayer {
   id: number;
   rating: number;
+  /** partidos que lleva hoy: juega antes quien menos. */
+  played: number;
 }
 
 /** un partido del sorteo: los ids de cada lado. */
@@ -88,7 +91,8 @@ const keyOf = (order: readonly DrawPlayer[], size: number): string =>
 /** los partidos de una ronda: los más igualados posibles con algo de azar, y quién descansa. */
 export function drawMatches(players: readonly DrawPlayer[], format: Format, random: () => number = Math.random): Draw {
   const size = PLAYERS_PER_SIDE[format];
-  const mixed = shuffle(players, random);
+  // sort es estable: a igualdad de partidos queda el orden de la mezcla
+  const mixed = shuffle(players, random).sort((a, b) => a.played - b.played);
   const playing = mixed.length - (mixed.length % (2 * size));
   const bench = mixed.slice(playing).map((p) => p.id);
   if (playing === 0) return { matches: [], bench };

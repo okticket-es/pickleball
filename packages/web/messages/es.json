@@ -49,6 +49,8 @@
   "error_forbidden": "Solo pueden corregirlo quien lo registró o quienes jugaron.",
   "error_not_found": "Ese partido ya no existe.",
   "save_match": "Guardar partido",
+  "rematch": "Revancha",
+  "save_and_rematch": "Guardar y revancha",
   "delete_match": "Borrar partido",
   "delete_confirm": "¿Borrar este partido? El Elo de la temporada se recalcula.",
   "add_player": "Añadir jugador",

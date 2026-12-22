@@ -49,6 +49,8 @@
   "error_forbidden": "Only whoever logged it or the players can edit it.",
   "error_not_found": "That match no longer exists.",
   "save_match": "Save match",
+  "rematch": "Rematch",
+  "save_and_rematch": "Save and rematch",
   "delete_match": "Delete match",
   "delete_confirm": "Delete this match? The season's Elo is recalculated.",
   "add_player": "Add player",

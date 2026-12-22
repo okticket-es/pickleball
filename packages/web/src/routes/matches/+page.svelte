@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
-  import { FORMAT, FORMATS, parseSeason, type Format } from '@pickleball/contracts';
+  import { FORMAT, FORMATS, parseSeason, type Format, type MatchDto } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
   import MatchCard from '$lib/components/MatchCard.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
@@ -42,6 +42,13 @@
   const savedId = Number(page.url.searchParams.get('saved')) || null;
   let toastOpen = $state(savedId !== null);
   const saved = $derived(data.matches.find((match) => match.id === savedId));
+  // la revancha: el formulario con los mismos equipos, para apuntar su resultado
+  const rematchHref = (match: MatchDto) =>
+    `/matches/new?${new URLSearchParams({
+      format: match.format,
+      side1: match.sides[0].players.map((p) => p.id).join(','),
+      side2: match.sides[1].players.map((p) => p.id).join(','),
+    })}`;
   const firstName = (name: string) => name.split(' ')[0] ?? name;
 
   onMount(() => {
@@ -117,6 +124,7 @@
     {#each saved.sides as side, s (s)}
       <span>{side.players.map((p, j) => `${signedDelta(side.deltas[j]!)} ${firstName(p.name)}`).join(' · ')}</span>
     {/each}
+    {#snippet action()}<a href={rematchHref(saved)}>{m.rematch()} ›</a>{/snippet}
   </Toast>
 {/if}
 

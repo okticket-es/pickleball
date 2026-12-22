@@ -1,4 +1,5 @@
-<!-- sorteo de partidos (contracts/draw.ts): se marcan los presentes y se sortea la ronda más igualada posible, con azar.
+<!-- sorteo de partidos (contracts/draw.ts): se marcan los presentes y se sortea la ronda más igualada posible, con azar
+     (descansa antes quien más partidos lleva hoy).
      cada partido enseña la probabilidad de ganar de cada lado con el elo de ahora (la misma que el marcador a 0–0) y
      tocarlo lo empieza. presentes y ronda se guardan: tras jugar un partido se vuelve a por el siguiente -->
 <script lang="ts">
@@ -41,7 +42,8 @@
 
   function draw() {
     const [rated] = ratingsOf(ratings, format, [pool]);
-    round = { format, ...drawMatches(pool.map((id, i) => ({ id, rating: rated![i]! })), format) };
+    const played = (id: number) => byId.get(id)?.playedToday ?? 0;
+    round = { format, ...drawMatches(pool.map((id, i) => ({ id, rating: rated![i]!, played: played(id) })), format) };
     drawStore.save({ pool, round });
   }
 </script>
