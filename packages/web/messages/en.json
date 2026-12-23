@@ -85,6 +85,7 @@
   "profile_rank": "#{rank} of {count} in {format}",
   "profile_unranked": "No {format} matches this season",
   "tile_elo": "Elo",
+  "tile_absences": "{delta} from absences",
   "tile_record": "Record",
   "tile_win_rate": "{pct} wins",
   "tile_streak": "Streak",

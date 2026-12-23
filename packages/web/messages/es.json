@@ -85,6 +85,7 @@
   "profile_rank": "{rank}.º de {count} en {format}",
   "profile_unranked": "Sin partidos de {format} esta temporada",
   "tile_elo": "Elo",
+  "tile_absences": "{delta} por ausencias",
   "tile_record": "Balance",
   "tile_win_rate": "{pct} victorias",
   "tile_streak": "Racha",

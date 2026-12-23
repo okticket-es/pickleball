@@ -1,15 +1,17 @@
-<!-- perfil de temporada: el propio es una pestaña; el de otro cuelga de la clasificación (volver). elo, balance y
-     racha, la curva de elo, cara a cara y compañeros -->
+<!-- perfil de temporada: el propio es una pestaña; el de otro cuelga de la clasificación (volver). elo (con lo que le
+     han costado las ausencias), balance y racha, la curva de elo, cara a cara, compañeros y sus partidos, con los días
+     sin jugar que le costaron elo entre ellos -->
 <script lang="ts">
   import { FORMAT, type Format } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
+  import Delta from '$lib/components/Delta.svelte';
   import EloChart from '$lib/components/EloChart.svelte';
   import MatchCard from '$lib/components/MatchCard.svelte';
   import SeasonPicker from '$lib/components/SeasonPicker.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import { api } from '$lib/api';
-  import { formatLabel, relativeDay, signedDelta, winRate } from '$lib/format';
+  import { dayLabel, formatLabel, relativeDay, signedDelta, winRate } from '$lib/format';
   import { setSearchParams } from '$lib/url-params';
   import { getLocale } from '$lib/paraglide/runtime';
   import * as m from '$lib/paraglide/messages';
@@ -24,6 +26,20 @@
   const formatName = $derived(formatLabel(p.format).toLocaleLowerCase(getLocale()));
   const streak = $derived(
     p.streak > 0 ? m.streak_wins({ n: p.streak }) : p.streak < 0 ? m.streak_losses({ n: -p.streak }) : '—',
+  );
+
+  // los días sin jugar que costaron elo salen de su curva: cada uno, lo que bajó desde el punto anterior
+  const absences = $derived(
+    p.series.flatMap((point, i) =>
+      point.absentAt === undefined ? [] : [{ at: point.absentAt, delta: point.rating - p.series[i - 1]!.rating }],
+    ),
+  );
+  const absenceTotal = $derived(absences.reduce((sum, a) => sum + a.delta, 0));
+  // partidos y días sin jugar, lo último primero
+  const timeline = $derived(
+    [...data.matches.map((match) => ({ at: match.playedAt, match })), ...absences.map((absence) => ({ at: absence.at, absence }))].sort(
+      (a, b) => b.at - a.at,
+    ),
   );
 
   const setFormat = (format: Format) => setSearchParams({ format });
@@ -66,7 +82,11 @@
     <div class="card tile">
       <span class="label">{m.tile_elo()}</span>
       <span class="num value">{p.rating}</span>
-      <span class="tile-sub">{formatLabel(p.format)}</span>
+      {#if absenceTotal}
+        <span class="tile-sub down">{m.tile_absences({ delta: signedDelta(absenceTotal) })}</span>
+      {:else}
+        <span class="tile-sub">{formatLabel(p.format)}</span>
+      {/if}
     </div>
     <div class="card tile">
       <span class="label">{m.tile_record()}</span>
@@ -128,8 +148,15 @@
 
   <section class="matches" aria-labelledby="player-matches">
     <h2 id="player-matches" class="section-title">{m.profile_matches_title()}</h2>
-    {#each data.matches as match (match.id)}
-      <MatchCard {match} focus={p.player.id} />
+    {#each timeline as item ('match' in item ? `match-${item.match.id}` : `absence-${item.at}`)}
+      {#if 'match' in item}
+        <MatchCard match={item.match} focus={p.player.id} />
+      {:else}
+        <div class="card absence">
+          <span><span class="soft">{dayLabel(item.at)}</span> · <strong>{m.elo_point_absence()}</strong></span>
+          <Delta value={item.absence.delta} />
+        </div>
+      {/if}
     {:else}
       <p class="empty">{m.profile_unranked({ format: formatName })}</p>
     {/each}
@@ -184,6 +211,9 @@
   }
   .up {
     color: var(--green-ink);
+  }
+  .down {
+    color: var(--red-ink);
   }
   .stats {
     list-style: none;
@@ -243,6 +273,18 @@
   }
   .matches .empty {
     margin: 0;
+  }
+  .absence {
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .absence .soft {
+    font-weight: 600;
+    color: var(--ink-soft);
   }
   .logout {
     align-self: center;
