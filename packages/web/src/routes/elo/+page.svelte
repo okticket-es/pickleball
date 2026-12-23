@@ -2,6 +2,8 @@
      (@pickleball/contracts, elo.ts), así la explicación no puede desviarse del cálculo -->
 <script lang="ts">
   import {
+    ABSENCE_GRACE_DAYS,
+    ABSENCE_PENALTY,
     ELO_BASE,
     ELO_K,
     PARTNER_WEIGHT,
@@ -54,6 +56,7 @@
     <p>{m.elo_change({ k: ELO_K })}</p>
     <p>{m.elo_margin()}</p>
     <p>{m.elo_extra_time({ target: TARGET_POINTS, tie: TARGET_POINTS - 1, winBy: WIN_BY })}</p>
+    <p>{m.elo_absence({ grace: ABSENCE_GRACE_DAYS, points: ABSENCE_PENALTY })}</p>
     <p>{m.elo_not_zero_sum()}</p>
     <p>{m.elo_recalc()}</p>
   </section>

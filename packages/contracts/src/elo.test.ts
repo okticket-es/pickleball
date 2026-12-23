@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ELO_K, effectiveRatings, expectedScore, extraTimeFactor, marginMultiplier, matchElo } from './elo.js';
+import { ABSENCE_GRACE_DAYS, ABSENCE_PENALTY, ELO_K, absencePenalty, effectiveRatings, expectedScore, extraTimeFactor, marginMultiplier, matchElo } from './elo.js';
 
 const deltas = (a: number[], b: number[], s1: number, s2: number) => matchElo(a, b, s1, s2).sides.map((s) => s.deltas);
 
@@ -48,6 +48,14 @@ test('la corrección de fivethirtyeight: la misma paliza cuenta más si la da el
   assert.ok(marginMultiplier(5, -150) > marginMultiplier(5, 0));
   assert.ok(marginMultiplier(5, 150) < marginMultiplier(5, 0));
   assert.ok(Number.isFinite(marginMultiplier(7, -5000)));
+});
+
+test('no jugar sale gratis los primeros días con partidos seguidos y luego cuesta lo mismo cada día', () => {
+  assert.deepEqual(
+    Array.from({ length: ABSENCE_GRACE_DAYS + 2 }, (_, i) => absencePenalty(i + 1)),
+    [...Array(ABSENCE_GRACE_DAYS).fill(0), ABSENCE_PENALTY, ABSENCE_PENALTY],
+  );
+  assert.equal(absencePenalty(0), 0);
 });
 
 test('individual: el mismo cálculo con un jugador por lado', () => {

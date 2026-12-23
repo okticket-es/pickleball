@@ -40,20 +40,22 @@ const ranked = (table: TableEntry[], players: Map<number, PlayerDto>): TableEntr
 
 type Ranks = Map<number, number>;
 
-/** puesto de cada jugador justo antes y justo después de cada partido, por id de partido. */
-function rankHistory({ matches, tables }: SeasonReplay, players: Map<number, PlayerDto>): Map<number, { before: Ranks; after: Ranks }> {
-  const afters = matches.map((m): Ranks => new Map(ranked(tables.get(m.id)!, players).map((e, i) => [e.id, i + 1])));
-  return new Map(matches.map((m, i) => [m.id, { before: afters[i - 1] ?? new Map(), after: afters[i]! }]));
+const ranksOf = (table: TableEntry[], players: Map<number, PlayerDto>): Ranks =>
+  new Map(ranked(table, players).map((e, i) => [e.id, i + 1]));
+
+/** puesto de cada jugador justo antes y justo después de cada partido, por id de partido (las ausencias van antes). */
+function rankHistory({ matches, openings, tables }: SeasonReplay, players: Map<number, PlayerDto>): Map<number, { before: Ranks; after: Ranks }> {
+  return new Map(matches.map((m) => [m.id, { before: ranksOf(openings.get(m.id)!, players), after: ranksOf(tables.get(m.id)!, players) }]));
 }
 
 /** clasificación de una temporada y modalidad: quien ha jugado, por elo, con lo que ha ganado o perdido hoy. */
 export function standings(season: string, format: Format, now = Date.now()): StandingsDto {
-  const { matches, outcomes, tables } = seasonReplay(season, format);
+  const { matches, outcomes, final } = seasonReplay(season, format, now);
   const players = playerIndex();
-  // el cambio de cada fila es el de hoy en hora de madrid (juan, 17/12), como los días de la evolución
+  // el cambio de cada fila es el de hoy en hora de madrid (juan, 17/12), como los días de la evolución. las ausencias
+  // cuentan al acabar su día, así que nunca caen en el de hoy
   const today = dayOf(now);
   const todays = matches.filter((m) => dayOf(m.playedAt) === today);
-  const final = matches.length ? tables.get(matches.at(-1)!.id)! : [];
   const rows = ranked(final, players).map((e, i): StandingRow => {
     const own = matches.filter((m) => plays(m, e.id));
     const played = todays.filter((m) => plays(m, e.id));
@@ -67,16 +69,13 @@ export function standings(season: string, format: Format, now = Date.now()): Sta
 export function rankTimeline(season: string, format: Format): RankTimelineDto {
   const replay = seasonReplay(season, format);
   const players = playerIndex();
-  const history = rankHistory(replay, players);
-  // los partidos vienen en orden: cada día es un tramo seguido, y su tabla es la de su último partido
-  const days = replay.matches.reduce((acc, m) => {
-    const day = dayOf(m.playedAt);
-    return acc.set(day, [...(acc.get(day) ?? []), m]);
-  }, new Map<string, MatchRow[]>());
-  const steps = [...days].map(([day, played]): RankStep => {
-    const closing = played.at(-1)!;
-    return { day, playedAt: closing.playedAt, matches: played.length, ranks: Object.fromEntries(history.get(closing.id)!.after) };
-  });
+  // la tabla de cada día es la de cuando acabó, ausencias incluidas
+  const steps = [...replay.days].map(([day, played]): RankStep => ({
+    day,
+    playedAt: played.at(-1)!.playedAt,
+    matches: played.length,
+    ranks: Object.fromEntries(ranksOf(replay.closings.get(day)!, players)),
+  }));
   const ids = new Set(replay.matches.flatMap((m) => [...m.side1, ...m.side2]));
   return { season, format, players: [...ids].flatMap((id) => players.get(id) ?? []), steps };
 }

@@ -5,7 +5,17 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Hono } from 'hono';
-import type { MatchDto, ProfileDto, RankTimelineDto, RosterPlayerDto, SeasonDto, StandingsDto } from '@pickleball/contracts';
+import {
+  ABSENCE_GRACE_DAYS,
+  ABSENCE_PENALTY,
+  seasonOf,
+  type MatchDto,
+  type ProfileDto,
+  type RankTimelineDto,
+  type RosterPlayerDto,
+  type SeasonDto,
+  type StandingsDto,
+} from '@pickleball/contracts';
 import type { AppEnv } from './app-env.js';
 import { DAY_MS } from './constants.js';
 
@@ -163,6 +173,30 @@ test('el cambio de cada fila de la clasificación es el de hoy: lo de otros día
   const table = await json<StandingsDto>(call('/api/seasons/standings?format=singles'));
   table.rows.forEach((r) => assert.equal(r.todayDelta, expected.get(r.player.id) ?? null, r.player.shortName));
 
+  await Promise.all(created.map(({ id }) => call(`/api/matches/${id}`, 0, { method: 'DELETE' })));
+});
+
+test('quien deja de jugar pierde elo por cada día con partidos seguido sin jugar tras los de gracia; el día en curso no cuenta', async () => {
+  const { seasonReplay } = await import('./services/ratings.js');
+  // una temporada pasada con días fijos: el 1 juegan 1–4; del 2 en adelante, 1 y 2 contra 3 y 5, y 4 no vuelve
+  const day = (n: number) => Date.UTC(2025, 6, n, 10);
+  const lastDay = ABSENCE_GRACE_DAYS + 3;
+  const created = await Promise.all(
+    Array.from({ length: lastDay }, (_, i) => i + 1).map((n) =>
+      json<{ id: number }>(post('/api/matches', { format: 'doubles', side1: [1, 2], side2: [3, n === 1 ? 4 : 5], score1: 7, score2: 5, playedAt: day(n) })),
+    ),
+  );
+  const season = seasonOf(day(1));
+  const absences = (now: number, id: number) => seasonReplay(season, 'doubles', now).series.get(id)!.filter((p) => p.absentAt !== undefined);
+  // con el último día en curso, solo cuenta el primero tras la gracia; acabado, también él
+  assert.equal(absences(day(lastDay), 4).length, 1);
+  const series = seasonReplay(season, 'doubles', day(lastDay + 1)).series.get(4)!;
+  assert.deepEqual(series.map((p) => p.rating - series[0]!.rating), [0, -ABSENCE_PENALTY, -2 * ABSENCE_PENALTY]);
+  assert.deepEqual(series.slice(1).map((p) => p.absentAt), [day(lastDay - 1), day(lastDay)]);
+  [1, 2, 3, 5].forEach((id) => assert.equal(absences(day(lastDay + 1), id).length, 0, `jugador ${id}`));
+  // la clasificación de esa temporada ya lleva las dos ausencias
+  const table = await json<StandingsDto>(call(`/api/seasons/standings?season=${season}&format=doubles`));
+  assert.equal(table.rows.find((r) => r.player.id === 4)!.rating, series.at(-1)!.rating);
   await Promise.all(created.map(({ id }) => call(`/api/matches/${id}`, 0, { method: 'DELETE' })));
 });
 

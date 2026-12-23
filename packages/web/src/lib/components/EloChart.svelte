@@ -1,12 +1,13 @@
 <!-- curva de elo de un jugador en la temporada. al pasar el ratón, tocar o recorrer con las flechas, cada punto dice qué
-     partido lo movió (cuándo, marcador, compañero, rivales, cambio y elo resultante) y enlaza a su tarjeta en la lista.
+     partido lo movió (cuándo, marcador, compañero, rivales, cambio y elo resultante) y enlaza a su tarjeta en la lista,
+     o qué día sin jugar le costó elo.
      el detalle va en una franja fija bajo el dibujo, nunca encima: flotando tapaba los puntos que quedaban debajo (el
      ratón no llegaba a ellos) y en el móvil el dedo lo taparía a él. sin punto elegido, enseña el último (sin pistas de
      uso: juan, 10/12) -->
 <script lang="ts">
   import type { EloPoint, MatchDto } from '@pickleball/contracts';
   import Delta from './Delta.svelte';
-  import { joinNames, signedDelta, when } from '$lib/format';
+  import { dayLabel, joinNames, signedDelta, when } from '$lib/format';
   import { StepSlider } from '$lib/step-slider.svelte';
   import * as m from '$lib/paraglide/messages';
 
@@ -40,10 +41,14 @@
     };
   });
   const change = $derived(series[last]!.rating - series[0]!.rating);
+  const played = $derived(series.filter((p) => p.matchId !== null).length);
 
   // sin punto elegido, la franja enseña el último: el partido que dejó el elo como está
   const detail = $derived.by(() => {
-    const point = series[slider.active ?? last]!;
+    const at = slider.active ?? last;
+    const point = series[at]!;
+    if (point.absentAt !== undefined)
+      return { point, match: null, absent: dayLabel(point.absentAt), delta: point.rating - series[at - 1]!.rating };
     const match = matches.find((candidate) => candidate.id === point.matchId);
     if (!match) return { point, match: null };
     const own = match.sides.findIndex((side) => side.players.some((p) => p.id === playerId));
@@ -61,11 +66,12 @@
   });
 
   // lo que lee un lector de pantalla al moverse: el mismo detalle en una frase
-  const valueText = $derived(
-    detail.match
-      ? [detail.when, detail.headline, detail.partner, `${signedDelta(detail.delta)} → ${detail.point.rating}`].filter(Boolean).join(', ')
-      : m.elo_point_start({ rating: detail.point.rating }),
-  );
+  const valueText = $derived.by(() => {
+    const moved = `${signedDelta(detail.delta ?? 0)} → ${detail.point.rating}`;
+    if (detail.match) return [detail.when, detail.headline, detail.partner, moved].filter(Boolean).join(', ');
+    if (detail.absent) return [detail.absent, m.elo_point_absence(), moved].join(', ');
+    return m.elo_point_start({ rating: detail.point.rating });
+  });
 </script>
 
 <div class="card chart">
@@ -98,7 +104,7 @@
       width="100%"
       height={VIEW.height}
       role="img"
-      aria-label={m.elo_chart_aria({ from: series[0]!.rating, to: series[last]!.rating, count: last })}
+      aria-label={m.elo_chart_aria({ from: series[0]!.rating, to: series[last]!.rating, count: played })}
     >
       <line x1={VIEW.padX} y1={geometry.base} x2={width - VIEW.padX} y2={geometry.base} class="base" />
       <polygon points={geometry.area} class="area" />
@@ -125,6 +131,9 @@
           <Delta value={detail.delta} /> → <span class="num">{detail.point.rating}</span> ·
           <a href="#match-{detail.match.id}">{m.elo_point_open()}</a>
         </span>
+      {:else if detail.absent}
+        <span class="detail-line"><span class="soft">{detail.absent}</span> · <strong>{m.elo_point_absence()}</strong></span>
+        <span class="detail-line"><Delta value={detail.delta ?? 0} /> → <span class="num">{detail.point.rating}</span></span>
       {:else}
         <span class="detail-line"><strong>{m.elo_point_start({ rating: detail.point.rating })}</strong></span>
       {/if}

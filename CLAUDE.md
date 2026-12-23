@@ -23,6 +23,10 @@ https://pickleball.ia.okticket.io. diseño original: https://claude.ai/artifact/
   2,2 / (ventaja de elo del ganador × 0,001 + 2,2) × 7 / puntos del ganador si pasa de 7 (`extraTimeFactor`, juan 23/12:
   8–6 ×0,88, 14–12 ×0,5; vale para todos los partidos, también los anteriores). quien gana nunca pierde puntos; no es de
   suma cero
+- ausencias (juan, 23/12; `absencePenalty` en `elo.ts`, aplicadas en `services/ratings.ts`): al acabar cada día con
+  partidos de la modalidad, quien está en la tabla y no jugó suma una ausencia; pasadas `ABSENCE_GRACE_DAYS` seguidas,
+  cada una cuesta `ABSENCE_PENALTY`. un día cuenta cuando ya ha pasado (la repetición depende del día de hoy: su caché
+  también), nunca cae en el «hoy» de la clasificación y sale en la curva de elo del perfil (`EloPoint.absentAt`)
 - marcador en vivo (juan, 10/12): sin saque, solo cuenta puntos. enseña la probabilidad de ganar de cada lado y el elo
   esperado de cada jugador si gana y si pierde (`contracts/src/live-odds.ts`: puntos independientes calibrados para que
   el 0–0 dé la probabilidad de elo; al acabar sale el elo exacto)

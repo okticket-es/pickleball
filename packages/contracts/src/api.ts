@@ -107,10 +107,13 @@ export interface PartnerStat {
   delta: number;
 }
 
-/** un punto de la curva de elo: el rating tras un partido (null = el inicio de la temporada). */
+/** un punto de la curva de elo: el rating tras un partido, tras un día sin jugar que costó elo o al inicio de la temporada. */
 export interface EloPoint {
   rating: number;
+  /** el partido que lo movió; null al inicio o en un día sin jugar. */
   matchId: number | null;
+  /** en un día sin jugar: la hora del último partido de ese día. */
+  absentAt?: number;
 }
 
 export interface ProfileDto {

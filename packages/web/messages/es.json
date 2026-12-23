@@ -91,7 +91,23 @@
   "streak_losses": "{n} D",
   "best_streak": "Mejor: {n} V",
   "elo_chart": "Elo en la temporada",
-  "elo_chart_aria": "Evolución del Elo: de {from} a {to} en {count} partidos",
+  "elo_chart_aria": [
+    {
+      "declarations": [
+        "input from",
+        "input to",
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Evolución del Elo: de {from} a {to} en {count} partido",
+        "countPlural=other": "Evolución del Elo: de {from} a {to} en {count} partidos"
+      }
+    }
+  ],
   "tab_h2h": "Cara a cara",
   "tab_partners": "Compañeros",
   "h2h_last": "Último: {score} · {when}",
@@ -120,6 +136,7 @@
   "elo_change": "Al acabar, cada uno gana o pierde {k} × factor del marcador × (resultado − lo que esperaba), donde el resultado es 1 si gana y 0 si pierde. Quien gana nunca pierde puntos.",
   "elo_margin": "El factor del marcador parte del margen, como en los modelos de FiveThirtyEight: crece con el logaritmo de la diferencia de puntos, así que cada punto de más cuenta un poco menos. Ganar por 2 vale ×1. Si gana el favorito, el factor baja un poco, y si gana el tapado, sube: así una paliza esperada no infla a nadie.",
   "elo_extra_time": "Si el partido pasa de {target} (desde el {tie}–{tie}, hasta sacar {winBy} de ventaja), el factor se multiplica además por {target} entre los puntos del ganador: cuanto más se alarga, más igualado estuvo y menos mueve.",
+  "elo_absence": "Quien no juega con regularidad pierde puntos: cada día con partidos de su modalidad en que no juega cuenta como ausencia y, pasadas {grace} seguidas, cada una más le cuesta {points} puntos. Los días sin ningún partido (fines de semana, vacaciones) no cuentan, un día no cuenta hasta que acaba y volver a jugar corta la racha.",
   "elo_not_zero_sum": "Como cada jugador se mide por su cuenta con los rivales, lo que gana un lado no tiene por qué ser exactamente lo que pierde el otro.",
   "elo_margin_title": "Factor del margen entre rivales iguales",
   "elo_margin_col": "Gana por",
@@ -135,6 +152,7 @@
   "elo_point_match": "{score} contra {rivals}",
   "elo_point_partner": "con {partner}",
   "elo_point_open": "Ver partido",
+  "elo_point_absence": "Día sin jugar",
   "rank_ordinal": "{rank}.º",
   "rank_enter": "entra {rank}",
   "rank_chart": "Clasificación en la temporada",

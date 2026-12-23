@@ -9,7 +9,9 @@
 //   menos y la del tapado más, lo que evita que los favoritos se inflen.
 // - pasado el 7 (desempate desde el 6–6) el factor se multiplica por 7 / puntos del ganador (juan, 23/12): 8–6 ×0,88,
 //   14–12 ×0,5. cuanto más se alarga, más igualado estuvo y menos mueve
-// cambio = K × factor × (resultado − esperado). no es de suma cero: cada uno se mide con los rivales por su cuenta
+// cambio = K × factor × (resultado − esperado). no es de suma cero: cada uno se mide con los rivales por su cuenta.
+// fuera de los partidos, quien no juega con regularidad pierde ABSENCE_PENALTY por cada día con partidos de la modalidad
+// en que no juega, desde el ABSENCE_GRACE_DAYS + 1 seguido (juan, 23/12). los días sin partidos no cuentan
 import { TARGET_POINTS, WIN_BY } from './match.js';
 
 export const ELO_BASE = 1000;
@@ -21,6 +23,12 @@ const MOV_DAMPING_PER_POINT = 0.001;
 const MAX_EDGE = 1000;
 /** peso del compañero frente al propio en lo que espera cada jugador. */
 export const PARTNER_WEIGHT = 0.5;
+/** días con partidos seguidos sin jugar que no cuestan nada. */
+export const ABSENCE_GRACE_DAYS = 2;
+export const ABSENCE_PENALTY = 10;
+
+/** lo que cuesta el día con partidos número `streak` seguido en que no se juega. */
+export const absencePenalty = (streak: number): number => (streak > ABSENCE_GRACE_DAYS ? ABSENCE_PENALTY : 0);
 
 /** probabilidad de que gane quien tiene `rating` frente a `opponent`. */
 export const expectedScore = (rating: number, opponent: number): number =>
