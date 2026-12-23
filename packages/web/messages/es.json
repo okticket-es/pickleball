@@ -116,7 +116,7 @@
   "elo_margin_factor": "Factor del marcador ({score}): ×{factor}",
   "elo_player_line": "{name} · {rating} · esperaba ganar un {pct}",
   "elo_formula": "Cambio = {k} × {factor} × (1 si gana o 0 si pierde − lo que esperaba)",
-  "elo_expected": "Antes de cada partido, cada jugador tiene una probabilidad de ganar según su propio Elo frente a la media de los rivales; en dobles, el compañero no cuenta. Con {gap} puntos más que los rivales, se espera que gane un {pct} de las veces.",
+  "elo_expected": "Antes de cada partido, cada jugador tiene una probabilidad de ganar según su Elo frente a la media de los rivales. En dobles cuenta también el compañero, con el {partner} del peso de uno mismo: ganar con un compañero mucho peor da más puntos, y con uno mejor, menos. Con {gap} puntos más que los rivales, se espera que gane un {pct} de las veces.",
   "elo_change": "Al acabar, cada uno gana o pierde {k} × factor del marcador × (resultado − lo que esperaba), donde el resultado es 1 si gana y 0 si pierde. Quien gana nunca pierde puntos.",
   "elo_margin": "El factor del marcador parte del margen, como en los modelos de FiveThirtyEight: crece con el logaritmo de la diferencia de puntos, así que cada punto de más cuenta un poco menos. Ganar por 2 vale ×1. Si gana el favorito, el factor baja un poco, y si gana el tapado, sube: así una paliza esperada no infla a nadie.",
   "elo_extra_time": "Si el partido pasa de {target} (desde el {tie}–{tie}, hasta sacar {winBy} de ventaja), el factor se multiplica además por {target} entre los puntos del ganador: cuanto más se alarga, más igualado estuvo y menos mueve.",

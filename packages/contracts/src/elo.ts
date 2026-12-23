@@ -1,5 +1,7 @@
 // elo de pickleball (t#803; reglas de juan del 09/12). en un partido, cada jugador:
-// - espera ganar según SU elo frente a la media de los rivales (en dobles, el compañero no cuenta para lo esperado)
+// - espera ganar según SU elo frente a la media de los rivales. en dobles cuenta también el compañero, la mitad que uno
+//   mismo (juan, 23/12): se mide con (2 × su elo + el del compañero) / 3, así que ganar con un compañero mucho peor da
+//   más y con uno mejor, menos
 // - gana 1 o pierde 0, como el elo clásico, así que quien gana nunca pierde puntos
 // - y el margen multiplica el cambio con el factor de margin of victory de fivethirtyeight (sus modelos de nfl y nba):
 //   ln(margen + 1), con rendimientos decrecientes, normalizado para que la victoria más ajustada posible (por 2) valga
@@ -17,6 +19,8 @@ const MOV_DAMPING = 2.2;
 const MOV_DAMPING_PER_POINT = 0.001;
 // la corrección deja de tener sentido (y divide por cero) con ventajas de miles de puntos: se acota
 const MAX_EDGE = 1000;
+/** peso del compañero frente al propio en lo que espera cada jugador. */
+export const PARTNER_WEIGHT = 0.5;
 
 /** probabilidad de que gane quien tiene `rating` frente a `opponent`. */
 export const expectedScore = (rating: number, opponent: number): number =>
@@ -40,8 +44,15 @@ export function marginMultiplier(margin: number, winnerEdge: number): number {
 /** factor de la prórroga: ×1 al ganar a TARGET_POINTS; pasado, TARGET_POINTS / puntos del ganador. */
 export const extraTimeFactor = (winnerPoints: number): number => TARGET_POINTS / Math.max(winnerPoints, TARGET_POINTS);
 
+/** el elo con el que se mide cada jugador de un lado: el suyo y, con PARTNER_WEIGHT, la media de sus compañeros. */
+export const effectiveRatings = (ratings: readonly number[]): number[] =>
+  ratings.map((own, i) => {
+    const partners = ratings.filter((_, j) => j !== i);
+    return partners.length ? (own + PARTNER_WEIGHT * teamRating(partners)) / (1 + PARTNER_WEIGHT) : own;
+  });
+
 export interface SideElo {
-  /** probabilidad de ganar de cada jugador (su elo frente a la media de los rivales). */
+  /** probabilidad de ganar de cada jugador (su elo efectivo frente a la media de los rivales). */
   expected: number[];
   /** cambio de elo de cada jugador, en el orden de sus ratings. */
   deltas: number[];
@@ -59,7 +70,7 @@ export function matchElo(side1: readonly number[], side2: readonly number[], sco
   const multiplier =
     marginMultiplier(Math.abs(score1 - score2), won1 ? avg1 - avg2 : avg2 - avg1) * extraTimeFactor(Math.max(score1, score2));
   const side = (ratings: readonly number[], rivals: number, won: boolean): SideElo => {
-    const expected = ratings.map((r) => expectedScore(r, rivals));
+    const expected = effectiveRatings(ratings).map((r) => expectedScore(r, rivals));
     return { expected, deltas: expected.map((e) => Math.round(ELO_K * multiplier * (Number(won) - e)) || 0) };
   };
   return { multiplier, sides: [side(side1, avg2, won1), side(side2, avg1, !won1)] };

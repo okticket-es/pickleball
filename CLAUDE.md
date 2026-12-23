@@ -17,7 +17,8 @@ https://pickleball.ia.okticket.io. diseño original: https://claude.ai/artifact/
 - el elo no se guarda: `services/ratings.ts` repite la temporada desde 1000 en cada lectura (cacheado hasta la
   siguiente escritura). una corrección o un borrado arregla todo lo posterior
 - elo (decisiones de juan, 09/12; regla en `contracts/src/elo.ts`): cada jugador espera ganar según SU elo frente a la
-  media de los rivales (el compañero no cuenta), gana 1 o pierde 0 y el cambio es 64 × factor × (resultado − esperado).
+  media de los rivales; en dobles, con el compañero a la mitad de peso (`effectiveRatings`, (2 × suyo + compañero) / 3,
+  juan 23/12: ganar con uno mucho peor da más), gana 1 o pierde 0 y el cambio es 64 × factor × (resultado − esperado).
   factor = el margin of victory de fivethirtyeight: ln(margen + 1) / ln(3) (×1 al ganar por 2, ×1,89 con 7–0) ×
   2,2 / (ventaja de elo del ganador × 0,001 + 2,2) × 7 / puntos del ganador si pasa de 7 (`extraTimeFactor`, juan 23/12:
   8–6 ×0,88, 14–12 ×0,5; vale para todos los partidos, también los anteriores). quien gana nunca pierde puntos; no es de

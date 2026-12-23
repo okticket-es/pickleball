@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ELO_K, expectedScore, extraTimeFactor, marginMultiplier, matchElo } from './elo.js';
+import { ELO_K, effectiveRatings, expectedScore, extraTimeFactor, marginMultiplier, matchElo } from './elo.js';
 
 const deltas = (a: number[], b: number[], s1: number, s2: number) => matchElo(a, b, s1, s2).sides.map((s) => s.deltas);
 
@@ -21,9 +21,21 @@ test('pasado el 7 mueve menos cuanto más se alarga: × 7 / puntos del ganador',
   assert.equal(matchElo(even, even, 7, 9).multiplier, 7 / 9);
 });
 
-test('cada jugador con su propio elo frente a la media de los rivales (el ejemplo de juan)', () => {
-  // ana 1300 y pablo 900 contra dos de 1100: parejas iguales de media, pero ana esperaba ganar un 76 % y pablo un 24 %
-  assert.deepEqual(deltas([1300, 900], [1100, 1100], 7, 5), [[15, 49], [-32, -32]]);
+test('cada jugador con su elo y la mitad del de su compañero frente a la media de los rivales (el ejemplo de juan)', () => {
+  // ana 1300 y pablo 900 contra dos de 1100: ana se mide con 1167 y esperaba ganar un 59 %; pablo, con 1033 y un 41 %
+  assert.deepEqual(effectiveRatings([1300, 900]).map(Math.round), [1167, 1033]);
+  assert.deepEqual(effectiveRatings([1300]), [1300]);
+  assert.deepEqual(deltas([1300, 900], [1100, 1100], 7, 5), [[26, 38], [-32, -32]]);
+});
+
+test('ganar con un compañero mucho peor da más, y con uno mejor, menos', () => {
+  const rivals = [1100, 1100];
+  const [[withEqual]] = deltas([1300, 1300], rivals, 7, 5);
+  const [[withWorse]] = deltas([1300, 900], rivals, 7, 5);
+  assert.ok(withWorse! > withEqual!, `${withWorse} ≤ ${withEqual}`);
+  const [[weakWithEqual]] = deltas([900, 900], rivals, 7, 5);
+  const [[weakWithBetter]] = deltas([900, 1300], rivals, 7, 5);
+  assert.ok(weakWithBetter! < weakWithEqual!, `${weakWithBetter} ≥ ${weakWithEqual}`);
 });
 
 test('quien gana nunca pierde puntos, ni siendo muy favorito y ganando por la mínima', () => {

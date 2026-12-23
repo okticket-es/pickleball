@@ -4,6 +4,7 @@
   import {
     ELO_BASE,
     ELO_K,
+    PARTNER_WEIGHT,
     TARGET_POINTS,
     WIN_BY,
     expectedScore,
@@ -49,7 +50,7 @@
 <main class="page">
   <section class="card text">
     <p>{m.elo_intro({ base: ELO_BASE })}</p>
-    <p>{m.elo_expected({ gap: GAP, pct: percent(expectedScore(ELO_BASE + GAP, ELO_BASE)) })}</p>
+    <p>{m.elo_expected({ partner: percent(PARTNER_WEIGHT), gap: GAP, pct: percent(expectedScore(ELO_BASE + GAP, ELO_BASE)) })}</p>
     <p>{m.elo_change({ k: ELO_K })}</p>
     <p>{m.elo_margin()}</p>
     <p>{m.elo_extra_time({ target: TARGET_POINTS, tie: TARGET_POINTS - 1, winBy: WIN_BY })}</p>
