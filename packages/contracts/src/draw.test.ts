@@ -72,6 +72,20 @@ test('descansa quien más partidos lleva hoy; entre los que llevan los mismos, a
   SEEDS.forEach((seed) => assert.deepEqual(drawMatches(tired, FORMAT.doubles, seeded(seed)).bench, [5]));
 });
 
+test('el favorito de cada partido va primero (lado pequeño); a la par, cualquiera de los dos', () => {
+  const players = pool([1500, 1490, 1000, 990]);
+  const rating = (id: number) => players[id - 1]!.rating;
+  SEEDS.forEach((seed) =>
+    drawMatches(players, FORMAT.singles, seeded(seed)).matches.forEach(([one, two]) =>
+      assert.ok(rating(one[0]!) > rating(two[0]!), `${one} contra ${two}`),
+    ),
+  );
+  // 1400 + 900 contra 1300 + 1000: misma media, así que unas veces empieza cada pareja
+  const even = pool([1400, 1300, 1000, 900]);
+  const firsts = SEEDS.map((seed) => drawMatches(even, FORMAT.doubles, seeded(seed)).matches[0]![0].includes(1));
+  assert.ok(firsts.includes(true) && firsts.includes(false));
+});
+
 test('el sorteo queda a menos de DRAW_SLACK del mejor reparto posible (comparado con probarlos todos)', () => {
   // todos los órdenes de 8 jugadores cubren todos los repartos en dos partidos de dobles
   const permutations = (items: DrawPlayer[]): DrawPlayer[][] =>

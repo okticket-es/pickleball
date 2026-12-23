@@ -1,9 +1,17 @@
 <!-- sorteo de partidos (contracts/draw.ts): se marcan los presentes y se sortea la ronda más igualada posible, con azar
      (descansa antes quien más partidos lleva hoy).
-     cada partido enseña la probabilidad de ganar de cada lado con el elo de ahora (la misma que el marcador a 0–0) y
-     tocarlo lo empieza. presentes y ronda se guardan: tras jugar un partido se vuelve a por el siguiente -->
+     cada partido enseña en qué lado de la pista juega cada equipo (el favorito en el pequeño) y su probabilidad de ganar
+     con el elo de ahora (la misma que el marcador a 0–0); tocarlo lo empieza. presentes y ronda se guardan: tras jugar un partido se vuelve a por el siguiente -->
 <script lang="ts">
-  import { drawMatches, PLAYERS_PER_SIDE, sideChance, type DrawnMatch, type Format, type RosterPlayerDto } from '@pickleball/contracts';
+  import {
+    drawMatches,
+    PLAYERS_PER_SIDE,
+    sideChance,
+    SMALL_SIDE,
+    type DrawnMatch,
+    type Format,
+    type RosterPlayerDto,
+  } from '@pickleball/contracts';
   import Avatar from './Avatar.svelte';
   import RosterChips from './RosterChips.svelte';
   import { drawStore } from '$lib/draw-store';
@@ -70,7 +78,10 @@
                 {#if player}<Avatar {player} size={24} />{/if}
               {/each}
             </span>
-            <span class="names">{joinNames(names(side))}</span>
+            <span class="who">
+              <span class="names">{joinNames(names(side))}</span>
+              <span class="court-side">{s === SMALL_SIDE ? m.draw_side_small() : m.draw_side_big()}</span>
+            </span>
             <span class="chance">{percent(s === 0 ? chance : 1 - chance)}</span>
           </span>
         {/each}
@@ -135,9 +146,18 @@
   .avatars > :global(* + *) {
     margin-left: -6px;
   }
-  .names {
+  .who {
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .court-side {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .names {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

@@ -19,7 +19,9 @@ https://pickleball.ia.okticket.io. diseño original: https://claude.ai/artifact/
 - elo (decisiones de juan, 09/12; regla en `contracts/src/elo.ts`): cada jugador espera ganar según SU elo frente a la
   media de los rivales (el compañero no cuenta), gana 1 o pierde 0 y el cambio es 64 × factor × (resultado − esperado).
   factor = el margin of victory de fivethirtyeight: ln(margen + 1) / ln(3) (×1 al ganar por 2, ×1,89 con 7–0) ×
-  2,2 / (ventaja de elo del ganador × 0,001 + 2,2). quien gana nunca pierde puntos; no es de suma cero
+  2,2 / (ventaja de elo del ganador × 0,001 + 2,2) × 7 / puntos del ganador si pasa de 7 (`extraTimeFactor`, juan 23/12:
+  8–6 ×0,88, 14–12 ×0,5; vale para todos los partidos, también los anteriores). quien gana nunca pierde puntos; no es de
+  suma cero
 - marcador en vivo (juan, 10/12): sin saque, solo cuenta puntos. enseña la probabilidad de ganar de cada lado y el elo
   esperado de cada jugador si gana y si pierde (`contracts/src/live-odds.ts`: puntos independientes calibrados para que
   el 0–0 dé la probabilidad de elo; al acabar sale el elo exacto)
@@ -27,7 +29,8 @@ https://pickleball.ia.okticket.io. diseño original: https://claude.ai/artifact/
   más igualada con azar. descansa quien no cabe en un partido completo: quien más partidos lleva hoy (`playedToday` de la
   lista de jugadores, juan 22/12) y, a igualdad, al azar, sin mirar el elo; el resto se reparte
   hacia el 50 % de `sideChance` (la previsión del marcador a 0–0) y se elige al azar entre los repartos a menos de
-  `DRAW_SLACK` del mejor. presentes y última ronda en localStorage para jugar sus partidos seguidos
+  `DRAW_SLACK` del mejor. en cada partido el favorito va primero y juega en el lado pequeño de la pista, el peor
+  (`SMALL_SIDE`, juan 23/12). presentes y última ronda en localStorage para jugar sus partidos seguidos
 - revancha (juan, 22/12): al acabar en el marcador, «Guardar y revancha» guarda y vuelve a 0–0 con los mismos equipos;
   tras apuntar un partido, el aviso de guardado lleva «Revancha» al formulario con los mismos equipos y sin resultado
 - puestos: la repetición deja la tabla tras cada partido (`ratings.ts`) y `ranked` (`season-stats.ts`) la ordena como la

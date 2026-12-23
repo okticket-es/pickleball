@@ -1,15 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ELO_K, expectedScore, marginMultiplier, matchElo } from './elo.js';
+import { ELO_K, expectedScore, extraTimeFactor, marginMultiplier, matchElo } from './elo.js';
 
 const deltas = (a: number[], b: number[], s1: number, s2: number) => matchElo(a, b, s1, s2).sides.map((s) => s.deltas);
 
 test('partido igualado: la victoria por 2 vale K / 2 y el margen multiplica con rendimientos decrecientes', () => {
   const even = [1000, 1000];
   assert.deepEqual(deltas(even, even, 7, 5), [[32, 32], [-32, -32]]);
-  assert.deepEqual(deltas(even, even, 9, 7), [[32, 32], [-32, -32]]);
   assert.deepEqual(deltas(even, even, 7, 3), [[47, 47], [-47, -47]]);
   assert.deepEqual(deltas(even, even, 7, 0), [[61, 61], [-61, -61]]);
+});
+
+test('pasado el 7 mueve menos cuanto más se alarga: × 7 / puntos del ganador', () => {
+  const even = [1000, 1000];
+  assert.equal(extraTimeFactor(7), 1);
+  assert.equal(extraTimeFactor(14), 0.5);
+  assert.deepEqual(deltas(even, even, 8, 6), [[28, 28], [-28, -28]]);
+  assert.deepEqual(deltas(even, even, 9, 7), [[25, 25], [-25, -25]]);
+  assert.deepEqual(deltas(even, even, 12, 14), [[-16, -16], [16, 16]]);
+  assert.equal(matchElo(even, even, 7, 9).multiplier, 7 / 9);
 });
 
 test('cada jugador con su propio elo frente a la media de los rivales (el ejemplo de juan)', () => {

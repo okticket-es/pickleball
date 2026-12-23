@@ -5,8 +5,10 @@
 //   ln(margen + 1), con rendimientos decrecientes, normalizado para que la victoria más ajustada posible (por 2) valga
 //   ×1 y corregido por la ventaja de elo del ganador (2,2 / (ventaja × 0,001 + 2,2)): la paliza del favorito cuenta
 //   menos y la del tapado más, lo que evita que los favoritos se inflen.
+// - pasado el 7 (desempate desde el 6–6) el factor se multiplica por 7 / puntos del ganador (juan, 23/12): 8–6 ×0,88,
+//   14–12 ×0,5. cuanto más se alarga, más igualado estuvo y menos mueve
 // cambio = K × factor × (resultado − esperado). no es de suma cero: cada uno se mide con los rivales por su cuenta
-import { WIN_BY } from './match.js';
+import { TARGET_POINTS, WIN_BY } from './match.js';
 
 export const ELO_BASE = 1000;
 export const ELO_K = 64;
@@ -35,6 +37,9 @@ export function marginMultiplier(margin: number, winnerEdge: number): number {
   return (mov * MOV_DAMPING) / (edge * MOV_DAMPING_PER_POINT + MOV_DAMPING);
 }
 
+/** factor de la prórroga: ×1 al ganar a TARGET_POINTS; pasado, TARGET_POINTS / puntos del ganador. */
+export const extraTimeFactor = (winnerPoints: number): number => TARGET_POINTS / Math.max(winnerPoints, TARGET_POINTS);
+
 export interface SideElo {
   /** probabilidad de ganar de cada jugador (su elo frente a la media de los rivales). */
   expected: number[];
@@ -51,7 +56,8 @@ export interface MatchElo {
 export function matchElo(side1: readonly number[], side2: readonly number[], score1: number, score2: number): MatchElo {
   const [avg1, avg2] = [teamRating(side1), teamRating(side2)];
   const won1 = score1 > score2;
-  const multiplier = marginMultiplier(Math.abs(score1 - score2), won1 ? avg1 - avg2 : avg2 - avg1);
+  const multiplier =
+    marginMultiplier(Math.abs(score1 - score2), won1 ? avg1 - avg2 : avg2 - avg1) * extraTimeFactor(Math.max(score1, score2));
   const side = (ratings: readonly number[], rivals: number, won: boolean): SideElo => {
     const expected = ratings.map((r) => expectedScore(r, rivals));
     return { expected, deltas: expected.map((e) => Math.round(ELO_K * multiplier * (Number(won) - e)) || 0) };

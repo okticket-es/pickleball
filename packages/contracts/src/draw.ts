@@ -4,9 +4,10 @@
 // - el resto se reparte para que cada partido quede cerca del 50 % (sideChance, la misma previsión que el marcador a 0–0):
 //   reinicios al azar y, en cada uno, intercambios de jugadores mientras mejoren. entre los repartos casi tan buenos como
 //   el mejor (su desviación media del 50 % lo supera en menos de DRAW_SLACK) se elige uno al azar
+// - la pista tiene un lado pequeño, el peor, y en él juega el favorito de cada partido (juan, 23/12); a la par, al azar
 // con todos al mismo elo (inicio de temporada) es un sorteo puro
 import { sideChance } from './elo.js';
-import { PLAYERS_PER_SIDE, type Format } from './match.js';
+import { PLAYERS_PER_SIDE, type Format, type Side } from './match.js';
 
 export const DRAW_SLACK = 0.03;
 const RESTARTS = 64;
@@ -21,8 +22,11 @@ export interface DrawPlayer {
   played: number;
 }
 
-/** un partido del sorteo: los ids de cada lado. */
+/** un partido del sorteo: los ids de cada lado, el favorito primero (juega en SMALL_SIDE). */
 export type DrawnMatch = [number[], number[]];
+
+/** lado de la pista de cada equipo de un DrawnMatch por su posición: el pequeño, el peor, es del favorito. */
+export const SMALL_SIDE: Side = 0;
 
 export interface Draw {
   matches: DrawnMatch[];
@@ -105,5 +109,12 @@ export function drawMatches(players: readonly DrawPlayer[], format: Format, rand
   const best = Math.min(...[...found.values()].map(spread));
   const near = [...found.values()].filter((s) => spread(s) <= best + DRAW_SLACK);
   const chosen = near[Math.floor(random() * near.length)]!;
-  return { matches: matchesOf(chosen.order, size).map((sides) => sides.map((side) => side.map((p) => p.id)) as DrawnMatch), bench };
+  const favouriteFirst = ([one, two]: DrawPlayer[][]): DrawPlayer[][] => {
+    const chance = sideChance(one!.map((p) => p.rating), two!.map((p) => p.rating));
+    return chance > EVEN || (chance === EVEN && random() < EVEN) ? [one!, two!] : [two!, one!];
+  };
+  const matches = matchesOf(chosen.order, size).map(
+    (sides) => favouriteFirst(sides).map((side) => side.map((p) => p.id)) as DrawnMatch,
+  );
+  return { matches, bench };
 }

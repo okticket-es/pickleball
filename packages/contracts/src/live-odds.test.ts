@@ -35,11 +35,18 @@ test('ir por delante sube la probabilidad y el elo esperado queda entre ganar po
   assert.ok(ifWin > byTwo.sides[0].deltas[0]! && ifWin < rout.sides[0].deltas[0]!);
 });
 
-test('en el desempate todo final es por 2: el elo es el de un 7–5', () => {
+test('en el desempate se espera menos que con un 8–6, y menos cuanto más se alarga', () => {
   const [one, two] = liveOdds(...EVEN, [6, 6]);
   close(one.chance, 0.5);
-  assert.deepEqual(one.deltas, matchElo(...EVEN, 7, 5).sides.map((s) => s.deltas));
-  assert.deepEqual(two.deltas, matchElo(...EVEN, 5, 7).sides.map((s) => s.deltas));
+  const ifWin = one.deltas![0][0]!;
+  assert.ok(ifWin < matchElo(...EVEN, 8, 6).sides[0].deltas[0]! && ifWin > matchElo(...EVEN, 14, 12).sides[0].deltas[0]!);
+  assert.deepEqual(one.deltas, [two.deltas![1], two.deltas![0]]);
+  const [later] = liveOdds(...EVEN, [10, 10]);
+  assert.ok(later.deltas![0][0]! < ifWin);
+  // a un punto de cerrar, lo esperado queda entre ganar ya y alargarlo
+  const [ahead] = liveOdds(...EVEN, [9, 8]);
+  close(ahead.chance, 0.75);
+  assert.ok(ahead.deltas![0][0]! <= matchElo(...EVEN, 10, 8).sides[0].deltas[0]!);
 });
 
 test('con el partido acabado sale el elo exacto y el perdedor ya no puede ganar', () => {

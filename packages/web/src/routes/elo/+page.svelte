@@ -1,7 +1,16 @@
 <!-- cómo se calcula el elo (cuelga de la clasificación). los números salen de la misma regla que usa la api
      (@pickleball/contracts, elo.ts), así la explicación no puede desviarse del cálculo -->
 <script lang="ts">
-  import { ELO_BASE, ELO_K, TARGET_POINTS, WIN_BY, expectedScore, marginMultiplier, matchElo } from '@pickleball/contracts';
+  import {
+    ELO_BASE,
+    ELO_K,
+    TARGET_POINTS,
+    WIN_BY,
+    expectedScore,
+    extraTimeFactor,
+    marginMultiplier,
+    matchElo,
+  } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
   import Delta from '$lib/components/Delta.svelte';
   import { decimal, percent } from '$lib/format';
@@ -16,9 +25,16 @@
     [7, 0],
   ];
 
+  // puntos del ganador por encima de TARGET_POINTS en la tabla de la prórroga (8–6, 9–7, 10–8, 12–10, 14–12)
+  const EXTRA_POINTS = [1, 2, 3, 5, 7];
+
   const margins = Array.from({ length: TARGET_POINTS - WIN_BY + 1 }, (_, i) => WIN_BY + i).map((margin) => ({
     margin,
     factor: marginMultiplier(margin, 0),
+  }));
+  const extra = EXTRA_POINTS.map((points) => TARGET_POINTS + points).map((winner) => ({
+    score: `${winner}–${winner - WIN_BY}`,
+    factor: extraTimeFactor(winner),
   }));
   const rows = SCORES.map(([own, rival]) => {
     const { sides } = matchElo([EXAMPLE.strong, EXAMPLE.weak], [EXAMPLE.rival, EXAMPLE.rival], own, rival);
@@ -36,6 +52,7 @@
     <p>{m.elo_expected({ gap: GAP, pct: percent(expectedScore(ELO_BASE + GAP, ELO_BASE)) })}</p>
     <p>{m.elo_change({ k: ELO_K })}</p>
     <p>{m.elo_margin()}</p>
+    <p>{m.elo_extra_time({ target: TARGET_POINTS, tie: TARGET_POINTS - 1, winBy: WIN_BY })}</p>
     <p>{m.elo_not_zero_sum()}</p>
     <p>{m.elo_recalc()}</p>
   </section>
@@ -53,6 +70,26 @@
         {#each margins as row (row.margin)}
           <tr>
             <td class="num">{row.margin}</td>
+            <td class="num">×{decimal(row.factor)}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card table-card">
+    <h2>{m.elo_extra_title({ target: TARGET_POINTS })}</h2>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{m.elo_example_score()}</th>
+          <th scope="col">{m.elo_factor_col()}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each extra as row (row.score)}
+          <tr>
+            <td class="num">{row.score}</td>
             <td class="num">×{decimal(row.factor)}</td>
           </tr>
         {/each}
