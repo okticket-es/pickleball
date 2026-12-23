@@ -1,7 +1,7 @@
 // constantes de la api de pickleball
 import { DAY_MS } from '@pickleball/contracts';
 
-export const VERSION = '26w52d';
+export const VERSION = '26w52e';
 export const APP_NAME = 'pickleball';
 
 export { DAY_MS };
