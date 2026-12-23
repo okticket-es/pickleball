@@ -43,6 +43,7 @@
   "played_at_label": "When",
   "error_tie": "It can't end in a tie: play on until one side leads by 2.",
   "error_score": "A match ends at 7 with a 2-point lead; from 6–6, the first to lead by 2 wins.",
+  "error_played_at": "Only matches from today or yesterday can be logged.",
   "error_side_size": "Some players are missing.",
   "error_repeated_player": "A player is in twice.",
   "error_unknown_player": "That player no longer exists.",

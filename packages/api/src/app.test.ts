@@ -177,15 +177,16 @@ test('el cambio de cada fila de la clasificación es el de hoy: lo de otros día
 });
 
 test('quien deja de jugar pierde elo por cada día con partidos seguido sin jugar tras los de gracia; el día en curso no cuenta', async () => {
-  const { seasonReplay } = await import('./services/ratings.js');
-  // una temporada pasada con días fijos: el 1 juegan 1–4; del 2 en adelante, 1 y 2 contra 3 y 5, y 4 no vuelve
+  const { seasonReplay, invalidateRatings } = await import('./services/ratings.js');
+  const { insertMatch } = await import('./queries/matches.js');
+  // una temporada pasada con días fijos (la api ya no deja fecharlos: van por debajo): el 1 juegan 1–4; del 2 en
+  // adelante, 1 y 2 contra 3 y 5, y 4 no vuelve
   const day = (n: number) => Date.UTC(2025, 6, n, 10);
   const lastDay = ABSENCE_GRACE_DAYS + 3;
-  const created = await Promise.all(
-    Array.from({ length: lastDay }, (_, i) => i + 1).map((n) =>
-      json<{ id: number }>(post('/api/matches', { format: 'doubles', side1: [1, 2], side2: [3, n === 1 ? 4 : 5], score1: 7, score2: 5, playedAt: day(n) })),
-    ),
-  );
+  const created = Array.from({ length: lastDay }, (_, i) => i + 1).map((n) => ({
+    id: insertMatch({ format: 'doubles', side1: [1, 2], side2: [3, n === 1 ? 4 : 5], score1: 7, score2: 5, playedAt: day(n) }, 1),
+  }));
+  invalidateRatings();
   const season = seasonOf(day(1));
   const absences = (now: number, id: number) => seasonReplay(season, 'doubles', now).series.get(id)!.filter((p) => p.absentAt !== undefined);
   // con el último día en curso, solo cuenta el primero tras la gracia; acabado, también él
@@ -198,6 +199,23 @@ test('quien deja de jugar pierde elo por cada día con partidos seguido sin juga
   const table = await json<StandingsDto>(call(`/api/seasons/standings?season=${season}&format=doubles`));
   assert.equal(table.rows.find((r) => r.player.id === 4)!.rating, series.at(-1)!.rating);
   await Promise.all(created.map(({ id }) => call(`/api/matches/${id}`, 0, { method: 'DELETE' })));
+});
+
+test('un partido nuevo solo puede ser de hoy o de ayer; uno antiguo se corrige sin cambiarle la fecha', async () => {
+  const { insertMatch } = await import('./queries/matches.js');
+  const { invalidateRatings } = await import('./services/ratings.js');
+  const now = Date.now();
+  const at = async (playedAt: number) => (await post('/api/matches', { ...DOUBLES, playedAt })).status;
+  assert.equal(await at(now - 3 * DAY_MS), 400);
+  assert.equal(await at(now + DAY_MS), 400);
+  const rejected = await json<{ error: string }>(post('/api/matches', { ...DOUBLES, playedAt: now - 3 * DAY_MS }));
+  assert.equal(rejected.error, 'played_at');
+  const old = insertMatch({ ...DOUBLES, format: 'doubles', playedAt: now - 10 * DAY_MS }, 1);
+  invalidateRatings();
+  const edit = (playedAt: number) => call(`/api/matches/${old}`, 0, { method: 'PUT', body: JSON.stringify({ ...DOUBLES, score2: 3, playedAt }) });
+  assert.equal((await edit(now - 10 * DAY_MS)).status, 200);
+  assert.equal((await edit(now - 9 * DAY_MS)).status, 400);
+  await call(`/api/matches/${old}`, 0, { method: 'DELETE' });
 });
 
 test('la lista para elegir dice los partidos de hoy de cada uno, de cualquier modalidad', async () => {

@@ -1,6 +1,7 @@
 // temporadas (t#803): una por trimestre natural en hora de madrid, con clave «2026-Q4». el elo vuelve a la base en
 // cada una, y dobles e individual llevan clasificación aparte
 export const SEASON_TIME_ZONE = 'Europe/Madrid';
+export const DAY_MS = 86_400_000;
 const MONTHS_PER_SEASON = 3;
 const SEASON_KEY_RE = /^(\d{4})-Q([1-4])$/;
 

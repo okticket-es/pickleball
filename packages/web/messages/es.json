@@ -43,6 +43,7 @@
   "played_at_label": "Cuándo",
   "error_tie": "No puede acabar en empate: se sigue hasta sacar 2 de ventaja.",
   "error_score": "Un partido acaba en 7 con 2 de ventaja; desde el 6–6, gana el primero que saque 2.",
+  "error_played_at": "Solo se pueden apuntar partidos de hoy o de ayer.",
   "error_side_size": "Faltan jugadores.",
   "error_repeated_player": "Un jugador está dos veces.",
   "error_unknown_player": "Ese jugador ya no existe.",

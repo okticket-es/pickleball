@@ -1,6 +1,6 @@
-// alta, corrección y borrado de partidos: las reglas compartidas (matchError), que los jugadores existan y quién
-// puede tocarlo (quien lo registró o cualquiera de los que jugaron). toda escritura rehace el elo
-import { matchError, type MatchBody, type MatchError } from '@pickleball/contracts';
+// alta, corrección y borrado de partidos: las reglas compartidas (matchError, playedAtError), que los jugadores existan
+// y quién puede tocarlo (quien lo registró o cualquiera de los que jugaron). toda escritura rehace el elo
+import { matchError, playedAtError, type MatchBody, type MatchError } from '@pickleball/contracts';
 import { countPlayers } from '../queries/players.js';
 import { deleteMatch, insertMatch, matchById, updateMatch, type MatchWrite } from '../queries/matches.js';
 import { invalidateRatings } from './ratings.js';
@@ -15,12 +15,16 @@ export class MatchWriteError extends Error {
   }
 }
 
-function validated(body: MatchBody, now: number): MatchWrite {
+function validated(body: MatchBody, fallback: number, now = Date.now()): MatchWrite {
   const rule = matchError(body);
   if (rule) throw new MatchWriteError(rule);
   const ids = [...body.side1, ...body.side2];
   if (countPlayers(ids) !== ids.length) throw new MatchWriteError(WRITE_ERROR.unknownPlayer);
-  return { ...body, playedAt: body.playedAt ?? now };
+  // una fecha nueva solo puede ser de hoy o de ayer; un partido que se corrige puede quedarse en la suya
+  const playedAt = body.playedAt ?? fallback;
+  const late = playedAt === fallback ? null : playedAtError(playedAt, now);
+  if (late) throw new MatchWriteError(late);
+  return { ...body, playedAt };
 }
 
 function editable(id: number, editorId: number) {

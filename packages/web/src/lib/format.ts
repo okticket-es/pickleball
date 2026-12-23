@@ -1,9 +1,8 @@
 // cómo se enseñan temporadas, fechas, porcentajes y cambios de elo, en el idioma activo
-import { FORMAT, parseSeason, type Format } from '@pickleball/contracts';
+import { DAY_MS, FORMAT, parseSeason, type Format } from '@pickleball/contracts';
 import * as m from '$lib/paraglide/messages';
 import { getLocale } from '$lib/paraglide/runtime';
 
-const DAY_MS = 86_400_000;
 const PERCENT = 100;
 
 export const seasonLabel = (key: string): string => {

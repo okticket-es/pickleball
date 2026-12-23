@@ -6,6 +6,7 @@
     FORMAT,
     matchElo,
     matchError,
+    playedAtError,
     seasonOf,
     type Format,
     type MatchError,
@@ -27,6 +28,7 @@
   const ERRORS: Record<string, () => string> = {
     tie: m.error_tie,
     score: m.error_score,
+    played_at: m.error_played_at,
     side_size: m.error_side_size,
     repeated_player: m.error_repeated_player,
     unknown_player: m.error_unknown_player,
@@ -65,6 +67,9 @@
   const rule = $derived(
     matchError({ format, side1: sides[0], side2: sides[1], score1: score1 ?? -1, score2: score2 ?? -1 }),
   );
+  // sin tocar la fecha va la de siempre (el campo no tiene segundos): así se puede corregir un partido antiguo
+  const playedAtMs = $derived(playedAt === initialPlayedAt ? form.playedAt : new Date(playedAt).getTime());
+  const dateRule = $derived(playedAt === initialPlayedAt ? null : playedAtError(playedAtMs, Date.now()));
   const scored = $derived(score1 !== null && score2 !== null);
   const byId = $derived(new Map(players.map((p) => [p.id, p])));
 
@@ -92,13 +97,14 @@
 
   async function save(event: SubmitEvent) {
     event.preventDefault();
-    if (rule) {
-      failure = ERRORS[rule]?.() ?? m.error_generic();
+    const blocked = rule ?? dateRule;
+    if (blocked) {
+      failure = ERRORS[blocked]?.() ?? m.error_generic();
       return;
     }
     saving = true;
     failure = null;
-    const when = new Date(playedAt).getTime();
+    const when = playedAtMs;
     const body = { format, side1: sides[0], side2: sides[1], score1: score1!, score2: score2!, playedAt: when };
     try {
       if (data.editing) await api.updateMatch(data.editing.id, body);
@@ -165,6 +171,7 @@
         <span class="label">{m.played_at_label()}</span>
         <input type="datetime-local" bind:value={playedAt} required />
       </label>
+      {#if dateRule}<p class="error" role="alert">{ERRORS[dateRule]?.()}</p>{/if}
     </details>
   </div>
 

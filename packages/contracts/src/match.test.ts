@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MATCH_ERROR, isFinalScore, matchError } from './match.js';
+import { MATCH_ERROR, isFinalScore, matchError, playedAtError } from './match.js';
 import { initialsOf, shortName } from './names.js';
 
 test('un partido acaba en 7 con 2 de ventaja, o más allá del 6–6 al sacar 2', () => {
@@ -18,6 +18,21 @@ test('matchError da el primer incumplimiento', () => {
   assert.equal(matchError({ ...base, score2: 7 }), MATCH_ERROR.tie);
   assert.equal(matchError({ ...base, score2: 6 }), MATCH_ERROR.score);
   assert.equal(matchError({ format: 'singles', side1: [1], side2: [2], score1: 9, score2: 11 }), null);
+});
+
+test('un partido nuevo solo puede ser de hoy o de ayer (hora de madrid), nunca del futuro', () => {
+  // 23 dic de 2026 a las 00:30 en madrid: ayer empieza el 22 a las 00:00 (23:00 utc del 21)
+  const now = Date.UTC(2026, 11, 22, 23, 30);
+  const at = (iso: string) => Date.parse(iso);
+  assert.equal(playedAtError(now, now), null);
+  assert.equal(playedAtError(at('2026-12-21T23:00:00Z'), now), null);
+  assert.equal(playedAtError(at('2026-12-21T22:59:00Z'), now), MATCH_ERROR.playedAt);
+  assert.equal(playedAtError(now + 60_000, now), null);
+  assert.equal(playedAtError(now + 3_600_000, now), MATCH_ERROR.playedAt);
+  // el día después del cambio de hora de marzo (el 29 tiene 23 h) sigue dejando solo el día anterior
+  const spring = Date.UTC(2026, 2, 29, 22, 30);
+  assert.equal(playedAtError(at('2026-03-28T23:00:00Z'), spring), null);
+  assert.equal(playedAtError(at('2026-03-28T22:30:00Z'), spring), MATCH_ERROR.playedAt);
 });
 
 test('nombres cortos e iniciales', () => {

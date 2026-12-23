@@ -1,6 +1,7 @@
-// reglas de un partido de pickleball de okticket (t#803): modalidades, puntuación y cuándo un resultado es final.
-// un partido es un solo juego a 7; desde el 6–6 se sigue hasta sacar 2 de ventaja. web y api aplican estas mismas
-// reglas
+// reglas de un partido de pickleball de okticket (t#803): modalidades, puntuación, cuándo un resultado es final y qué
+// fecha puede llevar. un partido es un solo juego a 7; desde el 6–6 se sigue hasta sacar 2 de ventaja. web y api
+// aplican estas mismas reglas
+import { DAY_MS, dayOf } from './season.js';
 export const FORMAT = { singles: 'singles', doubles: 'doubles' } as const;
 export type Format = (typeof FORMAT)[keyof typeof FORMAT];
 export const FORMATS = Object.values(FORMAT) as [Format, ...Format[]];
@@ -22,6 +23,7 @@ export const MATCH_ERROR = {
   repeatedPlayer: 'repeated_player',
   tie: 'tie',
   score: 'score',
+  playedAt: 'played_at',
 } as const;
 export type MatchError = (typeof MATCH_ERROR)[keyof typeof MATCH_ERROR];
 
@@ -38,6 +40,22 @@ export function isFinalScore(a: number, b: number): boolean {
   if (!Number.isInteger(a) || !Number.isInteger(b) || Math.min(a, b) < 0) return false;
   const [hi, lo] = a >= b ? [a, b] : [b, a];
   return (hi === TARGET_POINTS && lo <= TARGET_POINTS - WIN_BY) || (hi > TARGET_POINTS && hi - lo === WIN_BY);
+}
+
+/** días antes de hoy (hora de madrid) a los que aún se puede fechar un partido (juan, 23/12: no más allá de ayer). */
+export const BACKDATE_DAYS = 1;
+// el reloj de un móvil puede ir algo adelantado
+const CLOCK_SKEW_MS = 5 * 60_000;
+// el mediodía utc cae en el mismo día en madrid (utc+1 o +2): restar días desde ahí no lo mueve el cambio de hora
+const NOON_UTC = 'T12:00:00Z';
+
+/**
+ * MATCH_ERROR.playedAt si un partido con fecha nueva no es de entre el principio de ayer y ahora: fechado en otro día
+ * sin partidos, lo convertiría en un día de ausencias para todos los demás.
+ */
+export function playedAtError(playedAt: number, now: number): MatchError | null {
+  const earliest = dayOf(Date.parse(`${dayOf(now)}${NOON_UTC}`) - BACKDATE_DAYS * DAY_MS);
+  return playedAt > now + CLOCK_SKEW_MS || dayOf(playedAt) < earliest ? MATCH_ERROR.playedAt : null;
 }
 
 /** lado que gana con ese marcador, o null si el partido sigue. */

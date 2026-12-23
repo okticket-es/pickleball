@@ -1,8 +1,10 @@
 // constantes de la api de pickleball
+import { DAY_MS } from '@pickleball/contracts';
+
 export const VERSION = '26w52d';
 export const APP_NAME = 'pickleball';
 
-export const DAY_MS = 86_400_000;
+export { DAY_MS };
 
 export const SESSION_COOKIE_NAME = 'pickleball_session';
 // 90 días y deslizante: en la pista nadie quiere volver a entrar con google
