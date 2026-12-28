@@ -175,5 +175,19 @@
         "countPlural=other": "{count} matches"
       }
     }
-  ]
+  ],
+  "records_title": "Records",
+  "records_scope": "Period",
+  "records_season": "Season",
+  "records_all": "All-time",
+  "records_best": "Best",
+  "records_worst": "Worst",
+  "records_empty": "No {format} matches yet.",
+  "record_streak": "Streak",
+  "record_day": "Day",
+  "record_match": "Match",
+  "record_upset": "Against the odds",
+  "record_score": "Score",
+  "record_busiest_day": "Matches in a day",
+  "record_busiest_season": "Matches in a season"
 }

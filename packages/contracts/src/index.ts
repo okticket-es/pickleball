@@ -6,4 +6,5 @@ export * from './draw.js';
 export * from './season.js';
 export * from './names.js';
 export * from './return-path.js';
+export * from './records.js';
 export type * from './api.js';

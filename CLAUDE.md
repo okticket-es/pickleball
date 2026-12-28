@@ -43,6 +43,11 @@ https://pickleball.ia.okticket.io. diseño original: https://claude.ai/artifact/
 - puestos: la repetición deja la tabla tras cada partido (`ratings.ts`) y `ranked` (`season-stats.ts`) la ordena como la
   clasificación (elo, victorias, nombre). de ahí salen el puesto de antes y de después de cada partido y la evolución
   (`GET /seasons/timeline`, por días de juego en hora de madrid; la gráfica no escribe los cambios de puesto, se leen en las líneas): un orden distinto en otro sitio haría que no casaran
+- récords (juan, 28/12; `services/records.ts`, vocabulario en `contracts/src/records.ts`): lo mejor y lo peor de cada
+  jugador (sección del perfil) y quién tiene cada uno en la liga (`/records`, desde la clasificación), de la temporada o
+  de siempre (`?scope=all`). salen de repetir las temporadas en orden y las rachas siguen de una a otra; a igualdad lo
+  conserva quien llegó antes y lo comparten quienes llegaron en el mismo partido. lo bueno solo cuenta si es bueno (un
+  día que sumó, un partido ganado) y lo malo si es malo
 - temporada = trimestre natural en hora de madrid (`2026-Q4`); dobles e individual llevan elo aparte
 - entrada solo con google, cuentas verificadas de okticket.es (cliente oauth interno del proyecto `ia01-515710`)
 - un partido lo pueden corregir o borrar quien lo registró y quienes jugaron

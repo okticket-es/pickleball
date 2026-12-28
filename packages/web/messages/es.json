@@ -175,5 +175,19 @@
         "countPlural=other": "{count} partidos"
       }
     }
-  ]
+  ],
+  "records_title": "Récords",
+  "records_scope": "Periodo",
+  "records_season": "Temporada",
+  "records_all": "Histórico",
+  "records_best": "Mejor",
+  "records_worst": "Peor",
+  "records_empty": "Aún no hay partidos de {format}.",
+  "record_streak": "Racha",
+  "record_day": "Día",
+  "record_match": "Partido",
+  "record_upset": "Contra pronóstico",
+  "record_score": "Resultado",
+  "record_busiest_day": "Partidos en un día",
+  "record_busiest_season": "Partidos en una temporada"
 }

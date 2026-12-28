@@ -1,5 +1,6 @@
 // lo que sale de repetir una temporada: clasificación y su evolución, temporadas con su podio, la lista de partidos
-// (con el puesto de cada jugador antes y después) y el perfil de un jugador (racha, curva de elo, cara a cara y compañeros)
+// (con el puesto de cada jugador antes y después) y el perfil de un jugador (racha, curva de elo, cara a cara, compañeros
+// y récords)
 import {
   ELO_BASE,
   FORMAT,
@@ -21,6 +22,7 @@ import {
 import { listPlayers, toPlayerDto } from '../queries/players.js';
 import { seasonCounts, seasonMatches, type MatchRow } from '../queries/matches.js';
 import { playerDelta, seasonReplay, type SeasonReplay, type TableEntry } from './ratings.js';
+import { playerRecords } from './records.js';
 import { PODIUM_SIZE } from '../constants.js';
 
 const playerIndex = (): Map<number, PlayerDto> => new Map(listPlayers().map((p) => [p.id, toPlayerDto(p)]));
@@ -190,5 +192,6 @@ export function profile(playerId: number, season: string, format: Format): Profi
     series: [{ rating: ELO_BASE, matchId: null }, ...(series.get(playerId) ?? [])],
     headToHead: [...headToHead.values()].filter((s) => s.player).sort(byGames),
     partners: format === FORMAT.doubles ? [...partners.values()].filter((s) => s.player).sort(byGames) : [],
+    records: playerRecords(playerId, season, format),
   };
 }

@@ -1,5 +1,6 @@
 // las formas que viajan entre la api y la web: respuestas y cuerpos de petición
 import type { Format } from './match.js';
+import type { RecordKind, RecordScope } from './records.js';
 
 export interface PlayerDto {
   id: number;
@@ -132,6 +133,33 @@ export interface ProfileDto {
   series: EloPoint[];
   headToHead: OpponentStat[];
   partners: PartnerStat[];
+  /** sus récords de la temporada y de siempre, en el orden de RECORD. */
+  records: Record<RecordScope, RecordDto[]>;
+}
+
+/** un récord de un jugador: su valor y cuándo lo alcanzó. */
+export interface RecordDto {
+  kind: RecordKind;
+  /** partidos seguidos, elo, cambio de elo, probabilidad de ganar (0–1), margen o partidos, según el récord. */
+  value: number;
+  /** cuándo llegó a él: el partido que lo marcó o, en un día, el último que jugó ese día. */
+  playedAt: number;
+  season: string;
+  /** el partido que lo marcó; null en los de un día, en los de la temporada y en un elo que bajó por no jugar. */
+  matchId: number | null;
+  /** el resultado de ese partido, el suyo primero. */
+  score: [number, number] | null;
+}
+
+/** un récord de la liga: quien llegó antes y, si llegaron en el mismo partido, todos ellos. */
+export interface LeagueRecordDto extends RecordDto {
+  players: PlayerDto[];
+}
+
+export interface RecordsDto {
+  season: string;
+  format: Format;
+  records: Record<RecordScope, LeagueRecordDto[]>;
 }
 
 export interface MatchBody {

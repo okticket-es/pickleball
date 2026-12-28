@@ -1,6 +1,6 @@
 <!-- clasificación de la temporada (pestaña): podio, el resto por elo con su cambio de la semana, su evolución partido
-     a partido y registrar partido. en escritorio, podio y tabla a la izquierda (con balance y victorias en columnas) y la
-     evolución al lado -->
+     a partido, el paso a los récords y registrar partido. en escritorio, podio y tabla a la izquierda (con balance y
+     victorias en columnas) y la evolución y los récords al lado -->
 <script lang="ts">
   import { FORMAT, type Format, type StandingRow } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
@@ -134,9 +134,18 @@
   {/if}
   </div>
 
-  {#if data.timeline.steps.length >= MIN_TIMELINE_STEPS}
-    <RankChart timeline={data.timeline} me={data.me?.id ?? null} />
-  {/if}
+  <div class="stack">
+    {#if data.timeline.steps.length >= MIN_TIMELINE_STEPS}
+      <RankChart timeline={data.timeline} me={data.me?.id ?? null} />
+    {/if}
+    {#if standings.matchCount}
+      <a class="records-link card" href="/records?season={standings.season}&format={standings.format}">
+        <Icon name="trophy" size={20} />
+        <span>{m.records_title()}</span>
+        <span class="chevron"><Icon name="chevron" size={18} /></span>
+      </a>
+    {/if}
+  </div>
   </div>
 </main>
 
@@ -251,6 +260,22 @@
     font-size: 12px;
     color: var(--on-dark-soft);
     font-variant-numeric: tabular-nums;
+  }
+  .records-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: var(--touch);
+    padding: 10px 16px;
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .records-link .chevron {
+    margin-left: auto;
+    display: flex;
+    color: var(--ink-soft);
+    transform: rotate(-90deg);
   }
   /* en escritorio la lista es una tabla: una tarjeta, una fila por jugador y una columna por dato */
   @media (min-width: 1024px) {

@@ -55,6 +55,12 @@ export function relativeDay(ms: number, now = Date.now()): string {
 export const dayLabel = (ms: number, now = Date.now()): string =>
   Math.abs(now - ms) < 2 * DAY_MS ? relativeDay(ms, now) : dayMonth(ms);
 
+/** «hoy», «2 dic» o, si es de otro año, «2 dic 2025». */
+export const dateLabel = (ms: number, now = Date.now()): string =>
+  new Date(ms).getFullYear() === new Date(now).getFullYear()
+    ? dayLabel(ms, now)
+    : new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
+
 /** «hoy, 13:10» o «2 dic, 13:10». */
 export const when = (ms: number, now = Date.now()): string => `${dayLabel(ms, now)}, ${clock(ms)}`;
 

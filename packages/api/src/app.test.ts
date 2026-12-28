@@ -12,6 +12,7 @@ import {
   type MatchDto,
   type ProfileDto,
   type RankTimelineDto,
+  type RecordsDto,
   type RosterPlayerDto,
   type SeasonDto,
   type StandingsDto,
@@ -229,6 +230,30 @@ test('la lista para elegir dice los partidos de hoy de cada uno, de cualquier mo
   const expected = (id: number) => Number(id === 1 || id === 3) + Number(doubles.includes(id));
   const roster = await json<RosterPlayerDto[]>(call('/api/players'));
   roster.forEach((p) => assert.equal(p.playedToday, expected(p.id), p.shortName));
+  await Promise.all(created.map(({ id }) => call(`/api/matches/${id}`, 0, { method: 'DELETE' })));
+});
+
+test('récords: lo mejor y lo peor de cada uno, y en la liga quien llegó antes o todos los del mismo partido', async () => {
+  const now = Date.now();
+  const singles = (side1: number, side2: number, score1: number, score2: number, ago: number) =>
+    json<{ id: number }>(post('/api/matches', { format: 'singles', side1: [side1], side2: [side2], score1, score2, playedAt: now - ago }));
+  const created = [await singles(4, 5, 7, 0, 3), await singles(4, 5, 7, 5, 2), await singles(5, 4, 7, 3, 1)];
+  const profile = await json<ProfileDto>(call('/api/players/4/profile?format=singles'));
+  const mine = new Map(profile.records.season.map((r) => [r.kind, r]));
+  assert.deepEqual([mine.get('winStreak')?.value, mine.get('winStreak')?.matchId], [2, created[1]!.id]);
+  assert.deepEqual([mine.get('lossStreak')?.value, mine.get('lossStreak')?.matchId], [1, created[2]!.id]);
+  assert.deepEqual([mine.get('bigWin')?.value, mine.get('bigWin')?.score], [7, [7, 0]]);
+  assert.deepEqual([mine.get('bigLoss')?.value, mine.get('bigLoss')?.score], [4, [3, 7]]);
+  assert.deepEqual([mine.get('upsetWin')?.value, mine.get('upsetWin')?.matchId], [0.5, created[0]!.id]);
+  assert.deepEqual([mine.get('busiestDay')?.value, mine.get('busiestSeason')?.value], [3, 3]);
+  assert.ok(mine.get('bestMatch')!.value > 0 && mine.get('worstMatch')!.value < 0);
+  assert.deepEqual(profile.records.all, profile.records.season);
+
+  const { records } = await json<RecordsDto>(call('/api/seasons/records?format=singles'));
+  const held = new Map(records.season.map((r) => [r.kind, [r.value, r.players.map((p) => p.shortName)]]));
+  assert.deepEqual(held.get('winStreak'), [2, ['Marta G.']]);
+  assert.deepEqual(held.get('lossStreak'), [2, ['Pablo S.']]);
+  assert.deepEqual(held.get('busiestDay'), [3, ['Marta G.', 'Pablo S.']]);
   await Promise.all(created.map(({ id }) => call(`/api/matches/${id}`, 0, { method: 'DELETE' })));
 });
 

@@ -1,9 +1,9 @@
 <!-- perfil de temporada: el propio es una pestaña; el de otro cuelga de la clasificación (volver). elo (con lo que le
-     han costado las ausencias), balance y racha, la curva de elo, cara a cara, compañeros y sus partidos, con los días
-     sin jugar que le costaron elo entre ellos. en escritorio, cifras, curva y partidos a la izquierda y cara a cara y
-     compañeros al lado; los partidos y los días sin jugar, bajo el título de su día (juan, 28/12) -->
+     han costado las ausencias), balance y racha, la curva de elo, sus récords (de la temporada o de siempre), cara a
+     cara, compañeros y sus partidos, con los días sin jugar que le costaron elo entre ellos. en escritorio, cifras,
+     curva, récords y partidos a la izquierda y cara a cara y compañeros al lado; los partidos y los días sin jugar, bajo el título de su día (juan, 28/12) -->
 <script lang="ts">
-  import { FORMAT, type Format } from '@pickleball/contracts';
+  import { FORMAT, RECORD_SCOPE, type Format, type RecordDto, type RecordScope } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
   import DayGroup from '$lib/components/DayGroup.svelte';
@@ -11,6 +11,7 @@
   import EloChart from '$lib/components/EloChart.svelte';
   import MatchCard from '$lib/components/MatchCard.svelte';
   import PageHead from '$lib/components/PageHead.svelte';
+  import RecordTable from '$lib/components/RecordTable.svelte';
   import SeasonPicker from '$lib/components/SeasonPicker.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import { api } from '$lib/api';
@@ -51,6 +52,15 @@
       matches: group.items.filter((item) => 'match' in item).length,
     })),
   );
+
+  const records = $derived(p.records[data.scope]);
+  // un récord de esta temporada está en la lista de abajo; uno de otra, en el perfil de esa temporada
+  const recordHref = (r: RecordDto) =>
+    r.matchId === null
+      ? null
+      : r.season === p.season
+        ? `#match-${r.matchId}`
+        : `/players/${p.player.id}?season=${r.season}&format=${p.format}&scope=${data.scope}#match-${r.matchId}`;
 
   const setFormat = (format: Format) => setSearchParams({ format });
   const playerHref = (id: number) => `/players/${id}?season=${p.season}&format=${p.format}`;
@@ -119,6 +129,28 @@
   </div>
 
   <EloChart series={p.series} matches={data.matches} playerId={p.player.id} />
+
+  {#if p.records.all.length}
+    <section class="records" aria-labelledby="player-records">
+      <div class="section-head">
+        <h2 id="player-records" class="section-title">{m.records_title()}</h2>
+        <Segmented
+          label={m.records_scope()}
+          value={data.scope}
+          onchange={(scope: RecordScope) => setSearchParams({ scope })}
+          options={[
+            { value: RECORD_SCOPE.season, label: m.records_season() },
+            { value: RECORD_SCOPE.all, label: m.records_all() },
+          ]}
+        />
+      </div>
+      {#if records.length}
+        <RecordTable {records} href={recordHref} />
+      {:else}
+        <p class="empty card">{m.profile_unranked({ format: formatName })}</p>
+      {/if}
+    </section>
+  {/if}
 
   <Segmented
     label={m.nav_profile()}
@@ -290,10 +322,28 @@
     text-align: center;
     color: var(--ink-soft);
   }
-  .matches {
+  .matches,
+  .records {
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .section-head :global(.segmented) {
+    width: 200px;
+    flex: none;
+  }
+  .section-head .section-title {
+    margin-top: 0;
+  }
+  .records .empty {
+    margin: 0;
   }
   .section-title {
     margin-top: 8px;
@@ -325,8 +375,9 @@
         'tiles tab'
         'tiles stats'
         'chart stats'
+        'records stats'
         'matches stats';
-      grid-template-rows: auto auto auto auto 1fr;
+      grid-template-rows: auto auto auto auto auto 1fr;
       gap: 16px 24px;
       align-items: start;
     }
@@ -358,6 +409,13 @@
     .stats {
       grid-area: stats;
       gap: 8px;
+    }
+    .records {
+      grid-area: records;
+      gap: 12px;
+    }
+    .section-head :global(.segmented) {
+      width: 260px;
     }
     .matches {
       grid-area: matches;
