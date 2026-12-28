@@ -1,15 +1,16 @@
-<!-- cambio de elo con su flecha y su color (verde sube, rojo baja) -->
+<!-- cambio de elo con su flecha y su color (verde sube, rojo baja); aproximado, con ≈. el tamaño lo fija quien lo usa
+     con --delta-size -->
 <script lang="ts">
   import { deltaTone, signedDelta } from '$lib/format';
 
-  let { value, dark = false }: { value: number; dark?: boolean } = $props();
+  let { value, dark = false, approx = false }: { value: number; dark?: boolean; approx?: boolean } = $props();
 </script>
 
-<span class="delta {deltaTone(value)}" class:dark>{signedDelta(value)}</span>
+<span class="delta {deltaTone(value)}" class:dark>{signedDelta(value, approx)}</span>
 
 <style>
   .delta {
-    font-size: 12px;
+    font-size: var(--delta-size, 12px);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

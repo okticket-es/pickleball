@@ -1,8 +1,9 @@
 <!-- marcador en vivo (pestaña): preparación (modalidad y jugadores, elegidos a mano o sorteados entre los presentes con
-     MatchDraw) y el partido punto a punto. un toque en un equipo es un
-     punto suyo; cada lado enseña su probabilidad de ganar y cada jugador el elo que se espera que gane o pierda desde ese
-     marcador (contracts/live-odds.ts). sin saque: solo cuenta puntos. deshacer y, al acabar, guardar de un toque, guardar
-     y empezar la revancha con los mismos equipos o revisar en el formulario relleno -->
+     MatchDraw) y el partido punto a punto. un toque en un equipo es un punto suyo; debajo, la probabilidad de ganar de
+     cada lado en una barra y el elo de cada jugador si gana y si pierde (contracts/live-odds.ts): aproximado (≈), salvo
+     lo que cierra el partido con el siguiente punto, que es exacto y va resaltado. sin saque: solo cuenta puntos.
+     deshacer y, al acabar, guardar de un toque, guardar y empezar la revancha con los mismos equipos o revisar en el
+     formulario relleno. en juego la pantalla no se desplaza: los equipos crecen hasta llenar lo que queda -->
 <script lang="ts">
   import {
     FORMAT,
@@ -108,7 +109,10 @@
       teams,
       winner,
       odds,
+      // a un punto de ganar: su elo de ganar es exacto
+      point: winner === null ? (SIDES.find((t) => odds[t].exact) ?? null) : null,
       names: (t: Side) => firstNames(teams[t].map((p) => p.name)),
+      share: (t: Side) => shown(odds[t].chance),
       chance: (t: Side) => percent(shown(odds[t].chance)),
       saveHref: `/matches/new?${new URLSearchParams({
         from: 'scorer',
@@ -165,11 +169,14 @@
 
 <AppBar title={m.nav_scorer()} />
 
-{#snippet change(value: number | undefined)}
-  {#if value === undefined}<span class="none">—</span>{:else}<Delta {value} dark />{/if}
+<!-- exacto sin ≈; resaltado, lo que cierra el partido con el siguiente punto -->
+{#snippet change(value: number | undefined, exact: boolean, marked: boolean)}
+  <span class="value" class:marked>
+    {#if value === undefined}<span class="none">—</span>{:else}<Delta {value} dark approx={!exact} />{/if}
+  </span>
 {/snippet}
 
-<main class="page">
+<main class="page" class:live={game !== null}>
   {#if !game}
     <Segmented
       label={m.format_label()}
@@ -196,63 +203,77 @@
       <button type="button" class="primary" disabled={!ready} onclick={start}>{m.scorer_start()}</button>
     {/if}
   {:else}
-    {#if game.winner !== null}
-      <div class="over-card">
-        <strong>{m.game_over({ names: game.names(game.winner) })}</strong>
-        <span>{m.game_over_score({ score: `${Math.max(...game.score)}–${Math.min(...game.score)}` })}</span>
-        <div class="save-actions">
-          <button type="button" class="save-now" disabled={saving} onclick={() => saveGame()}>{m.save_match()}</button>
-          <button type="button" class="save-now rematch" disabled={saving} onclick={() => saveGame(true)}>{m.save_and_rematch()}</button>
-        </div>
-        <a href={game.saveHref} class="review">{m.review_before_saving()}</a>
-        {#if saveError}<p class="save-error" role="alert">{saveError}</p>{/if}
-      </div>
-    {/if}
-
-    <div class="teams">
+    <div class="board">
       {#each SIDES as t (t)}
         <button
           type="button"
           class="team"
           class:won={game.winner === t}
+          class:lost={game.winner === rival(t)}
+          class:point={game.point === t}
           disabled={game.winner !== null}
           aria-label={m.point_for({ names: game.names(t) })}
           onclick={() => point(t)}
         >
-          <span class="badge" class:on={game.winner === t} class:empty={game.winner !== null && game.winner !== t}>
-            {game.winner === null ? m.win_chance({ pct: game.chance(t) }) : m.badge_winner()}
-          </span>
-          <span class="score num">{game.score[t]}</span>
           <span class="team-names">
             {#each game.teams[t] as player (player.id)}<span>{player.shortName}</span>{/each}
+          </span>
+          <span class="score num">{game.score[t]}</span>
+          <span class="state" class:on={game.winner === t || game.point === t}>
+            {game.winner === t ? m.badge_winner() : m.game_point()}
           </span>
         </button>
       {/each}
     </div>
 
-    <section class="stake card-navy" aria-labelledby="stake-title">
-      <div class="stake-row head">
-        <span id="stake-title">{m.elo_at_stake()}</span>
-        <span>{m.if_win()}</span>
-        <span>{m.if_lose()}</span>
-      </div>
-      {#each SIDES as t (t)}
-        <div class="stake-team">
-          {#each game.teams[t] as player, i (player.id)}
-            <div class="stake-row">
-              <span class="who">{player.shortName}</span>
-              {@render change(game.odds[t].deltas?.[t][i])}
-              {@render change(game.odds[rival(t)].deltas?.[t][i])}
-            </div>
-          {/each}
+    <section class="forecast card-navy" aria-labelledby="stake-title">
+      <div
+        class="chance"
+        role="img"
+        aria-label={m.chance_aria({ one: game.names(0), pctOne: game.chance(0), two: game.names(1), pctTwo: game.chance(1) })}
+      >
+        <div class="pcts num">
+          {#each SIDES as t (t)}<span>{game.chance(t)}</span>{/each}
         </div>
-      {/each}
+        <div class="bar">
+          {#each SIDES as t (t)}<span class="side-{t}" style:flex-grow={game.share(t)}></span>{/each}
+        </div>
+      </div>
+      <h2 id="stake-title" class="stake-title">{game.winner === null ? m.elo_at_stake() : m.elo_result()}</h2>
+      <div class="stake">
+        {#each SIDES as t (t)}
+          <ul class="stake-team">
+            {#each game.teams[t] as player, i (player.id)}
+              <li>
+                <span class="who">{player.shortName}</span>
+                <span class="values">
+                  {#if game.winner === null}
+                    {@render change(game.odds[t].deltas?.[t][i], game.odds[t].exact, game.odds[t].exact)}
+                    {@render change(game.odds[rival(t)].deltas?.[t][i], game.odds[rival(t)].exact, game.odds[rival(t)].exact)}
+                  {:else}
+                    {@render change(game.odds[game.winner].deltas?.[t][i], true, false)}
+                  {/if}
+                </span>
+              </li>
+            {/each}
+          </ul>
+        {/each}
+      </div>
     </section>
 
+    {#if game.winner !== null}
+      <div class="save-actions">
+        <button type="button" class="primary" disabled={saving} onclick={() => saveGame()}>{m.save_match()}</button>
+        <button type="button" class="secondary" disabled={saving} onclick={() => saveGame(true)}>{m.save_and_rematch()}</button>
+      </div>
+      {#if saveError}<p class="save-error" role="alert">{saveError}</p>{/if}
+    {/if}
     <div class="controls">
       <button type="button" class="secondary" onclick={undo} disabled={!snapshot?.history.length}>{m.undo()}</button>
       <button type="button" class="secondary" onclick={restart}>{m.restart()}</button>
-      <a href={game.saveHref} class="primary">{m.finish()}</a>
+      <a href={game.saveHref} class={game.winner === null ? 'primary' : 'secondary'}>
+        {game.winner === null ? m.finish() : m.review()}
+      </a>
     </div>
   {/if}
 </main>
@@ -288,48 +309,10 @@
   .secondary:disabled {
     opacity: 0.5;
   }
-  .over-card {
-    padding: 14px 16px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    text-align: center;
-    border-radius: var(--radius-m);
-    background: var(--green);
-    color: var(--ink);
-  }
-  .over-card strong {
-    font-family: var(--font-title);
-    font-size: 24px;
-  }
   .save-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-  }
-  .save-now {
-    height: 48px;
-    padding: 0 20px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--navy);
-    color: var(--paper);
-    font-weight: 700;
-    font-size: 16px;
-  }
-  .save-now.rematch {
-    background: var(--paper);
-    color: var(--ink);
-  }
-  .review {
-    min-height: var(--touch);
-    display: flex;
-    align-items: center;
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: underline;
   }
   .save-error {
     margin: 0;
@@ -337,24 +320,38 @@
     font-weight: 600;
     color: var(--red-ink);
   }
-  .teams {
+  /* en juego, la página es justo la pantalla entre las barras: sin el hueco del Fab de las listas */
+  :global(.tabs:has(> .live)) {
+    padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom));
+  }
+  .live {
+    height: calc(100dvh - var(--safe-top) - var(--appbar-h) - var(--tabbar-h) - var(--safe-bottom));
+    padding-bottom: 12px;
+  }
+  .board {
+    flex: 1;
+    min-height: 200px;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
     gap: 10px;
   }
   .team {
-    height: 200px;
     border: 0;
-    border-radius: var(--radius-m);
+    border-radius: var(--radius-l);
     background: var(--paper);
     color: var(--ink);
     box-shadow: var(--shadow-card);
-    padding: 12px;
+    padding: 14px 10px 12px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
     touch-action: manipulation;
+    transition: box-shadow 150ms ease;
+  }
+  .team.point {
+    box-shadow: inset 0 0 0 3px var(--lavender), var(--shadow-card);
   }
   .team.won {
     box-shadow: inset 0 0 0 3px var(--green-line), var(--shadow-card);
@@ -362,68 +359,126 @@
   .team:active:not(:disabled) {
     transform: scale(0.98);
   }
-  .badge {
-    height: 24px;
-    padding: 0 10px;
-    border-radius: var(--radius-pill);
-    background: var(--lavender-soft);
-    color: var(--ink);
-    font-size: 12px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    display: flex;
-    align-items: center;
-  }
-  .badge.on {
-    background: var(--green);
-  }
-  .badge.empty {
-    visibility: hidden;
-  }
-  .score {
-    font-size: 88px;
-    line-height: 1;
-  }
   .team-names {
     display: flex;
     flex-direction: column;
-    font-size: 13px;
-    font-weight: 600;
+    align-items: center;
+    font-family: var(--font-title);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
   }
-  .stake {
-    padding: 12px 14px;
+  .score {
+    font-size: clamp(96px, 17dvh, 150px);
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+  }
+  .lost .score {
+    color: var(--line-strong);
+  }
+  .state {
+    height: 26px;
+    padding: 0 12px;
+    border-radius: var(--radius-pill);
+    background: var(--lavender-soft);
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    visibility: hidden;
+  }
+  .state.on {
+    visibility: visible;
+  }
+  .won .state {
+    background: var(--green);
+  }
+  .forecast {
+    padding: 14px 16px 16px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 12px;
   }
-  .stake-row {
-    min-height: 28px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) repeat(2, 76px);
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    font-weight: 700;
+  .chance {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
-  .stake-row > :not(:first-child) {
-    justify-self: end;
+  .pcts {
+    display: flex;
+    justify-content: space-between;
+    font-size: 20px;
+    line-height: 1;
   }
-  .head {
+  .bar {
+    height: 10px;
+    display: flex;
+    gap: 2px;
+  }
+  .bar span {
+    min-width: 4px;
+    flex-basis: 0;
+    border-radius: 4px;
+    transition: flex-grow 300ms ease;
+  }
+  .bar .side-0 {
+    background: var(--lavender);
+  }
+  .bar .side-1 {
+    background: var(--paper);
+  }
+  .stake-title {
+    font-family: var(--font-body);
     font-size: 12px;
     font-weight: 600;
     color: var(--on-dark-soft);
   }
+  .stake {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --delta-size: 15px;
+  }
+  .stake-team {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .stake-team + .stake-team {
+    border-left: 1px solid var(--navy-raised);
+    padding-left: 14px;
+  }
+  .stake-team li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
   .who {
+    font-size: 13px;
+    font-weight: 700;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .stake-team + .stake-team {
-    border-top: 1px solid var(--navy-raised);
-    padding-top: 4px;
+  .values {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .value {
+    justify-self: start;
+    padding: 2px 8px;
+    margin-left: -8px;
+    border-radius: var(--radius-pill);
+  }
+  .value.marked {
+    background: var(--navy-raised);
   }
   .none {
-    font-size: 12px;
+    font-size: 15px;
     color: var(--on-dark-soft);
   }
   .controls {

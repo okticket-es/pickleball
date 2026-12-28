@@ -29,7 +29,9 @@ https://pickleball.ia.okticket.io. diseño original: https://claude.ai/artifact/
   también), nunca cae en el «hoy» de la clasificación y sale en la curva de elo del perfil (`EloPoint.absentAt`)
 - marcador en vivo (juan, 10/12): sin saque, solo cuenta puntos. enseña la probabilidad de ganar de cada lado y el elo
   esperado de cada jugador si gana y si pierde (`contracts/src/live-odds.ts`: puntos independientes calibrados para que
-  el 0–0 dé la probabilidad de elo; al acabar sale el elo exacto)
+  el 0–0 dé la probabilidad de elo). el elo va aproximado (≈, el esperado sobre cómo puede acabar) salvo el del lado a
+  un punto de ganar, que es el exacto de cerrarlo con ese punto y va resaltado (juan, 28/12). en juego la pantalla no
+  se desplaza: los equipos llenan lo que queda entre las barras
 - sorteo (juan, 15/12; `contracts/src/draw.ts`, en «Sortear» de la preparación del marcador): de los presentes, la ronda
   más igualada con azar. descansa quien no cabe en un partido completo: quien más partidos lleva hoy (`playedToday` de la
   lista de jugadores, juan 22/12) y, a igualdad, al azar, sin mirar el elo; el resto se reparte

@@ -59,7 +59,11 @@ export const when = (ms: number, now = Date.now()): string => `${dayLabel(ms, no
 /** «2.º» o «#2»: un puesto en la clasificación. */
 export const ordinal = (rank: number): string => m.rank_ordinal({ rank });
 
-export const signedDelta = (delta: number): string => (delta > 0 ? `▲ ${delta}` : delta < 0 ? `▼ ${-delta}` : '= 0');
+/** «▲ 12», «▼ 3» o «= 0»; aproximado, «▲ ≈12». */
+export const signedDelta = (delta: number, approx = false): string => {
+  const size = approx ? m.approx({ value: Math.abs(delta) }) : String(Math.abs(delta));
+  return delta > 0 ? `▲ ${size}` : delta < 0 ? `▼ ${size}` : approx ? size : '= 0';
+};
 
 export const deltaTone = (delta: number): 'up' | 'down' | 'flat' => (delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat');
 

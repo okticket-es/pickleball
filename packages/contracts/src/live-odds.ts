@@ -3,7 +3,7 @@
 // con la probabilidad que hace que, desde 0–0, gane el partido con la probabilidad de elo (media contra media). el elo
 // de un final depende del margen y, pasado el 7, de hasta dónde se alargó (extraTimeFactor), así que se lleva el reparto
 // por marcador final; el desempate desde cada empate se resuelve en cerrado. el marcador no sigue el saque: cuenta
-// puntos y nada más
+// puntos y nada más. a un punto de cerrarlo, el elo de ganar ese punto ya se sabe: sale exacto y no el esperado
 import { matchElo, sideChance } from './elo.js';
 import { TARGET_POINTS, WIN_BY, winnerOf, type Score, type Side } from './match.js';
 
@@ -87,23 +87,33 @@ export function pointOdds(game: number): number {
 export interface Outcome {
   /** probabilidad de que gane este lado desde el marcador. */
   chance: number;
-  /** cambio de elo esperado de cada jugador de los dos lados si gana este; null si ya no puede ganar. */
+  /** cambio de elo de cada jugador de los dos lados si gana este; null si ya no puede ganar. */
   deltas: [number[], number[]] | null;
+  /** deltas es el de cerrar el partido con el siguiente punto (o el del partido ya cerrado); si no, el esperado. */
+  exact: boolean;
 }
+
+const afterPoint = ([a, b]: Readonly<Score>, side: Side): Score => (side === 0 ? [a + 1, b] : [a, b + 1]);
 
 /** cómo puede acabar el partido desde `score` para cada lado, con los ratings de antes de jugarlo. */
 export function liveOdds(side1: readonly number[], side2: readonly number[], score: Readonly<Score>): [Outcome, Outcome] {
   const finals = finalsFrom(score, pointOdds(sideChance(side1, side2)));
+  const over = winnerOf(score) !== null;
   const outcome = (winner: Side): Outcome => {
     const won = wonBy(finals, winner);
     const chance = sum(won.map((f) => f.p));
-    if (chance === 0) return { chance, deltas: null };
-    const elos = won.map(({ score: [a, b], p }) => ({ p, elo: matchElo(side1, side2, a, b) }));
+    if (chance === 0) return { chance, deltas: null, exact: false };
+    const [a, b] = over ? score : afterPoint(score, winner);
+    if (winnerOf([a, b]) === winner) {
+      const { sides } = matchElo(side1, side2, a, b);
+      return { chance, deltas: [sides[0].deltas, sides[1].deltas], exact: true };
+    }
+    const elos = won.map(({ score: [x, y], p }) => ({ p, elo: matchElo(side1, side2, x, y) }));
     const expect = (side: Side): number[] =>
       elos[0]!.elo.sides[side].deltas.map(
         (_, i) => Math.round(sum(elos.map(({ p, elo }) => p * elo.sides[side].deltas[i]!)) / chance) || 0,
       );
-    return { chance, deltas: [expect(0), expect(1)] };
+    return { chance, deltas: [expect(0), expect(1)], exact: false };
   };
   return [outcome(0), outcome(1)];
 }
