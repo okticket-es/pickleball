@@ -1,4 +1,5 @@
-<!-- la acción principal de las listas (registrar partido), siempre en el mismo sitio: sobre la barra inferior -->
+<!-- la acción principal de las listas (registrar partido), siempre en el mismo sitio: sobre la barra inferior. en
+     escritorio está en la cabecera (AppBar) -->
 <script lang="ts">
   import Icon from './Icon.svelte';
   import * as m from '$lib/paraglide/messages';
@@ -25,5 +26,10 @@
     color: var(--ink);
     font-weight: 700;
     box-shadow: var(--shadow-float);
+  }
+  @media (min-width: 1024px) {
+    .fab {
+      display: none;
+    }
   }
 </style>

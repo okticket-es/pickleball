@@ -55,6 +55,11 @@ https://pickleball.ia.okticket.io. diseño original: https://claude.ai/artifact/
 - `TabBar` siempre (salvo /login), con la pestaña madre marcada en las que cuelgan
 - cuerpo `.page` claro; lo destacado en `.card-navy`; la acción principal en verde (`Fab` en las listas)
 - temporada y modalidad son filtros de la url (`setSearchParams`, sin apilar historial), nunca pantallas
+- escritorio (juan, 28/12; maqueta https://claude.ai/artifact/HMdjmWJLaqcTg2x23Zz5TR): desde 1024 px, el mismo corte en
+  todas las `@media`, las pestañas (`lib/nav.ts`) y «Registrar partido» van en la `AppBar`, sin `TabBar` ni `Fab`; el
+  título y volver bajan al cuerpo con `PageHead`, que en el móvil solo deja sus filtros. el cuerpo llega a
+  `--desktop-max` y las pantallas van a dos columnas (`.split` con `.stack`, que en el móvil no se notan);
+  `.mobile-only` / `.desktop-only` para lo que solo existe en una
 - sin pistas en la ui (juan, 10/12): ni textos de ayuda, ni tooltips, ni líneas de reglas («a 7, gana por 2»).
   errores, vacíos y la página /elo sí
 

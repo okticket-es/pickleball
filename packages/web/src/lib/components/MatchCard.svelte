@@ -1,15 +1,21 @@
 <!-- un partido: cada jugador con su avatar, su nombre (enlace a su perfil en esa temporada y modalidad) y su cambio de
      elo; el marcador; quién lo registró; y, al pedirlo, el cálculo. lo usan partidos y el perfil, que pasa `focus` para
-     que su jugador enseñe además cómo le movió el partido en la clasificación -->
+     que su jugador enseñe además cómo le movió el partido en la clasificación. bajo el título de su día (`grouped`, partidos
+     en escritorio) solo dice la hora -->
 <script lang="ts">
   import type { MatchDto, MatchSideDto } from '@pickleball/contracts';
   import Avatar from './Avatar.svelte';
   import Delta from './Delta.svelte';
   import EloBreakdown, { type BreakdownSide } from './EloBreakdown.svelte';
-  import { ordinal, when } from '$lib/format';
+  import { clock, dayLabel, ordinal, when } from '$lib/format';
   import * as m from '$lib/paraglide/messages';
 
-  let { match, highlighted = false, focus }: { match: MatchDto; highlighted?: boolean; focus?: number } = $props();
+  let {
+    match,
+    highlighted = false,
+    focus,
+    grouped = false,
+  }: { match: MatchDto; highlighted?: boolean; focus?: number; grouped?: boolean } = $props();
 
   let explained = $state(false);
 
@@ -26,7 +32,9 @@
 
 <article class="card match" id="match-{match.id}" class:highlighted>
   <div class="top">
-    <span class="when">{when(match.playedAt)}</span>
+    <span class="when">
+      {#if grouped}<span class="mobile-only">{`${dayLabel(match.playedAt)}, `}</span>{clock(match.playedAt)}{:else}{when(match.playedAt)}{/if}
+    </span>
     {#if rank}
       <span class="rank-move" class:up={rank.before !== null && rank.after < rank.before} class:down={rank.before !== null && rank.after > rank.before}>
         {rank.before === null

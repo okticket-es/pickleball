@@ -42,10 +42,12 @@ export const dayMonth = (date: Date | number): string =>
 export const clock = (ms: number): string =>
   new Intl.DateTimeFormat(getLocale(), { hour: '2-digit', minute: '2-digit' }).format(ms);
 
+/** la medianoche local del día de `ms`: la clave de un día natural. */
+export const startOfDay = (ms: number): number => new Date(ms).setHours(0, 0, 0, 0);
+
 /** «hoy», «ayer», «hace 3 días»… por días naturales. */
 export function relativeDay(ms: number, now = Date.now()): string {
-  const midnight = (t: number) => new Date(t).setHours(0, 0, 0, 0);
-  const days = Math.round((midnight(ms) - midnight(now)) / DAY_MS);
+  const days = Math.round((startOfDay(ms) - startOfDay(now)) / DAY_MS);
   return new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto' }).format(days, 'day');
 }
 

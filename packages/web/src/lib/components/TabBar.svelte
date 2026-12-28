@@ -1,24 +1,14 @@
-<!-- barra inferior, en toda la app salvo /login: las cuatro pestañas. una pantalla que cuelga de otra deja marcada
-     su pestaña (registrar partido → partidos; el perfil de otro y la explicación del elo → clasificación) -->
+<!-- barra inferior del móvil, en toda la app salvo /login: las cuatro pestañas (lib/nav.ts). en escritorio van en la
+     cabecera (AppBar) y esta no se ve -->
 <script lang="ts">
   import { page } from '$app/state';
-  import Icon, { type IconName } from './Icon.svelte';
+  import Icon from './Icon.svelte';
+  import { navTabs } from '$lib/nav';
   import * as m from '$lib/paraglide/messages';
 
   let { meId }: { meId: number } = $props();
 
-  const mine = $derived(`/players/${meId}`);
-  const tabs = $derived<{ href: string; icon: IconName; label: string; match: (p: string) => boolean }[]>([
-    {
-      href: '/',
-      icon: 'trophy',
-      label: m.nav_standings(),
-      match: (p) => p === '/' || p === '/elo' || (p.startsWith('/players/') && p !== mine),
-    },
-    { href: '/matches', icon: 'list', label: m.nav_matches(), match: (p) => p.startsWith('/matches') },
-    { href: '/scorer', icon: 'paddle', label: m.nav_scorer(), match: (p) => p.startsWith('/scorer') },
-    { href: mine, icon: 'user', label: m.nav_profile(), match: (p) => p === mine },
-  ]);
+  const tabs = $derived(navTabs(meId));
 </script>
 
 <nav aria-label={m.nav_label()}>
@@ -42,6 +32,11 @@
     padding-bottom: var(--safe-bottom);
     background: var(--paper);
     box-shadow: var(--shadow-bar);
+  }
+  @media (min-width: 1024px) {
+    nav {
+      display: none;
+    }
   }
   .tabs {
     max-width: var(--page-max);

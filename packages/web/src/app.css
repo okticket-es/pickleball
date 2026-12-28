@@ -41,6 +41,16 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --page-max: 560px;
+  --desktop-max: 1200px;
+}
+
+/* escritorio desde 1024 px, el mismo corte en todas las @media de la app (css no deja ponerlo en una variable): pestañas
+   en la cabecera, sin barra inferior, el cuerpo hasta --desktop-max y las pantallas a dos columnas (.split) */
+@media (min-width: 1024px) {
+  :root {
+    --gutter: 32px;
+    --appbar-h: 64px;
+  }
 }
 
 *,
@@ -109,6 +119,52 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+@media (min-width: 1024px) {
+  .page {
+    max-width: var(--desktop-max);
+    margin: 0 auto;
+    padding: 24px var(--gutter) 56px;
+    gap: 20px;
+  }
+}
+
+/* dos columnas en escritorio (la principal y la de al lado); en el móvil sus hijos siguen en la columna de la página */
+.split {
+  display: contents;
+}
+@media (min-width: 1024px) {
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 24px;
+    align-items: start;
+  }
+}
+
+/* una columna de bloques: en el móvil, el mismo ritmo que la página */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (min-width: 1024px) {
+  .stack {
+    gap: 16px;
+  }
+}
+
+/* lo que solo existe en una de las dos: gana a los estilos de cada componente */
+@media (min-width: 1024px) {
+  .mobile-only {
+    display: none !important;
+  }
+}
+@media (max-width: 1023.98px) {
+  .desktop-only {
+    display: none !important;
+  }
 }
 
 /* bloque destacado (podio, temporada, canto, vista previa del elo): marino, como la cabecera */

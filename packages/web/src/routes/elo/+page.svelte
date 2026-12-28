@@ -1,5 +1,6 @@
 <!-- cómo se calcula el elo (cuelga de la clasificación). los números salen de la misma regla que usa la api
-     (@pickleball/contracts, elo.ts), así la explicación no puede desviarse del cálculo -->
+     (@pickleball/contracts, elo.ts), así la explicación no puede desviarse del cálculo. en escritorio, el texto a la
+     izquierda y las tablas al lado -->
 <script lang="ts">
   import {
     ABSENCE_GRACE_DAYS,
@@ -16,6 +17,7 @@
   } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
   import Delta from '$lib/components/Delta.svelte';
+  import PageHead from '$lib/components/PageHead.svelte';
   import { decimal, percent } from '$lib/format';
   import * as m from '$lib/paraglide/messages';
 
@@ -50,6 +52,9 @@
 <AppBar title={m.elo_title()} back="/" />
 
 <main class="page">
+  <PageHead title={m.elo_title()} back="/" />
+
+  <div class="split">
   <section class="card text">
     <p>{m.elo_intro({ base: ELO_BASE })}</p>
     <p>{m.elo_expected({ partner: percent(PARTNER_WEIGHT), gap: GAP, pct: percent(expectedScore(ELO_BASE + GAP, ELO_BASE)) })}</p>
@@ -61,6 +66,7 @@
     <p>{m.elo_recalc()}</p>
   </section>
 
+  <div class="stack">
   <section class="card table-card">
     <h2>{m.elo_margin_title()}</h2>
     <table>
@@ -124,6 +130,8 @@
       </tbody>
     </table>
   </section>
+  </div>
+  </div>
 </main>
 
 <style>

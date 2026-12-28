@@ -1,6 +1,7 @@
 <!-- perfil de temporada: el propio es una pestaña; el de otro cuelga de la clasificación (volver). elo (con lo que le
      han costado las ausencias), balance y racha, la curva de elo, cara a cara, compañeros y sus partidos, con los días
-     sin jugar que le costaron elo entre ellos -->
+     sin jugar que le costaron elo entre ellos. en escritorio, cifras, curva y partidos a la izquierda y cara a cara y
+     compañeros al lado -->
 <script lang="ts">
   import { FORMAT, type Format } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
@@ -8,6 +9,7 @@
   import Delta from '$lib/components/Delta.svelte';
   import EloChart from '$lib/components/EloChart.svelte';
   import MatchCard from '$lib/components/MatchCard.svelte';
+  import PageHead from '$lib/components/PageHead.svelte';
   import SeasonPicker from '$lib/components/SeasonPicker.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import { api } from '$lib/api';
@@ -44,6 +46,9 @@
 
   const setFormat = (format: Format) => setSearchParams({ format });
   const playerHref = (id: number) => `/players/${id}?season=${p.season}&format=${p.format}`;
+  const rankLine = $derived(
+    p.rank ? m.profile_rank({ rank: p.rank, count: p.playerCount, format: formatName }) : m.profile_unranked({ format: formatName }),
+  );
 
   async function logout() {
     await api.logout();
@@ -58,25 +63,30 @@
 </AppBar>
 
 <main class="page">
-  <div class="identity card">
+  <div class="identity card mobile-only">
     <Avatar player={p.player} size={56} ring="var(--green)" />
     <div class="identity-text">
       <h2>{p.player.name}</h2>
-      <span class="sub">
-        {p.rank ? m.profile_rank({ rank: p.rank, count: p.playerCount, format: formatName }) : m.profile_unranked({ format: formatName })}
-      </span>
+      <span class="sub">{rankLine}</span>
     </div>
   </div>
 
-  <Segmented
-    label={m.format_label()}
-    value={p.format}
-    onchange={setFormat}
-    options={[
-      { value: FORMAT.doubles, label: m.format_doubles() },
-      { value: FORMAT.singles, label: m.format_singles() },
-    ]}
-  />
+  <PageHead title={p.player.name}>
+    {#snippet lead()}<Avatar player={p.player} size={64} ring="var(--green)" />{/snippet}
+    {#snippet meta()}{rankLine}{/snippet}
+    {#snippet actions()}
+      <Segmented
+        label={m.format_label()}
+        value={p.format}
+        onchange={setFormat}
+        options={[
+          { value: FORMAT.doubles, label: m.format_doubles() },
+          { value: FORMAT.singles, label: m.format_singles() },
+        ]}
+      />
+      {#if mine}<button type="button" class="logout desktop-only" onclick={logout}>{m.logout()}</button>{/if}
+    {/snippet}
+  </PageHead>
 
   <div class="tiles">
     <div class="card tile">
@@ -163,7 +173,7 @@
   </section>
 
   {#if mine}
-    <button type="button" class="logout" onclick={logout}>{m.logout()}</button>
+    <button type="button" class="logout mobile-only" onclick={logout}>{m.logout()}</button>
   {/if}
 </main>
 
@@ -285,6 +295,63 @@
   .absence .soft {
     font-weight: 600;
     color: var(--ink-soft);
+  }
+  /* escritorio: la cabecera a lo ancho; cifras, curva y partidos a la izquierda, y al lado cara a cara y compañeros, que
+     bajan hasta donde haga falta sin estirar la curva */
+  @media (min-width: 1024px) {
+    .page {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+      grid-template-areas:
+        'head head'
+        'tiles tab'
+        'tiles stats'
+        'chart stats'
+        'matches stats';
+      grid-template-rows: auto auto auto auto 1fr;
+      gap: 16px 24px;
+      align-items: start;
+    }
+    .page > :global(.head) {
+      grid-area: head;
+    }
+    .tiles {
+      grid-area: tiles;
+      gap: 12px;
+    }
+    .tile {
+      padding: 14px 16px;
+    }
+    .label {
+      font-size: 12px;
+    }
+    .value {
+      font-size: 28px;
+    }
+    .tile-sub {
+      font-size: 12px;
+    }
+    .page > :global(.chart) {
+      grid-area: chart;
+    }
+    .page > :global(.segmented) {
+      grid-area: tab;
+    }
+    .stats {
+      grid-area: stats;
+      gap: 8px;
+    }
+    .matches {
+      grid-area: matches;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+    .matches > .section-title,
+    .matches > .empty {
+      grid-column: 1 / -1;
+    }
   }
   .logout {
     align-self: center;

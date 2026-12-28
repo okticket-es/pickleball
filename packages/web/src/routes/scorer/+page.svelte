@@ -3,7 +3,9 @@
      cada lado en una barra y el elo de cada jugador si gana y si pierde (contracts/live-odds.ts): aproximado (≈), salvo
      lo que cierra el partido con el siguiente punto, que es exacto y va resaltado. sin saque: solo cuenta puntos.
      deshacer y, al acabar, guardar de un toque, guardar y empezar la revancha con los mismos equipos o revisar en el
-     formulario relleno. en juego la pantalla no se desplaza: los equipos crecen hasta llenar lo que queda -->
+     formulario relleno. en juego la pantalla no se desplaza: los equipos crecen hasta llenar lo que queda (en escritorio,
+     con la previsión y los botones al lado). con teclado, ← y → son un punto del equipo de la izquierda o de la derecha y
+     Z deshace, sin nada en pantalla que lo diga (juan, 28/12) -->
 <script lang="ts">
   import {
     FORMAT,
@@ -19,6 +21,7 @@
   import AppBar from '$lib/components/AppBar.svelte';
   import Delta from '$lib/components/Delta.svelte';
   import MatchDraw from '$lib/components/MatchDraw.svelte';
+  import PageHead from '$lib/components/PageHead.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import TeamPicker from '$lib/components/TeamPicker.svelte';
   import Toast from '$lib/components/Toast.svelte';
@@ -86,6 +89,16 @@
     if (!snapshot?.history.length) return;
     snapshot = { ...snapshot, score: snapshot.history.at(-1)!, history: snapshot.history.slice(0, -1) };
     saveScorer(snapshot);
+  }
+
+  // las teclas del partido; mantener una pulsada no suma más puntos y un campo con el foco se las queda
+  const KEYS: Record<string, () => void> = { ArrowLeft: () => point(0), ArrowRight: () => point(1), z: undo, Z: undo };
+  function keys(event: KeyboardEvent) {
+    const action = KEYS[event.key];
+    if (!snapshot || !action || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target instanceof Element && event.target.closest('input, select, textarea')) return;
+    event.preventDefault();
+    action();
   }
 
   function restart() {
@@ -166,6 +179,7 @@
 </script>
 
 <svelte:head><title>{m.scorer_title()} · {m.app_name()}</title></svelte:head>
+<svelte:window onkeydown={keys} />
 
 <AppBar title={m.nav_scorer()} />
 
@@ -176,8 +190,9 @@
   </span>
 {/snippet}
 
-<main class="page" class:live={game !== null}>
+<main class="page" class:live={game !== null} class:setup={game === null}>
   {#if !game}
+    <PageHead title={m.nav_scorer()} />
     <Segmented
       label={m.format_label()}
       value={format}
@@ -226,6 +241,7 @@
       {/each}
     </div>
 
+    <div class="side">
     <section class="forecast card-navy" aria-labelledby="stake-title">
       <div
         class="chance"
@@ -274,6 +290,7 @@
       <a href={game.saveHref} class={game.winner === null ? 'primary' : 'secondary'}>
         {game.winner === null ? m.finish() : m.review()}
       </a>
+    </div>
     </div>
   {/if}
 </main>
@@ -485,5 +502,66 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  /* escritorio: la preparación en una columna; en juego, los equipos a lo alto y al lado la previsión arriba y los botones
+     abajo, sin barra inferior */
+  @media (min-width: 1024px) {
+    .setup {
+      max-width: 760px;
+    }
+    :global(.tabs:has(> .live)) {
+      padding-bottom: 0;
+    }
+    .live {
+      height: calc(100dvh - var(--safe-top) - var(--appbar-h));
+      padding-block: 24px;
+      flex-direction: row;
+    }
+    .board {
+      gap: 16px;
+    }
+    .team {
+      padding: 28px 16px 24px;
+    }
+    .team-names {
+      font-size: 22px;
+    }
+    .score {
+      font-size: clamp(120px, 28dvh, 240px);
+    }
+    .state {
+      height: 30px;
+      padding: 0 14px;
+      font-size: 13px;
+    }
+    .side {
+      flex: none;
+      width: 380px;
+      gap: 16px;
+    }
+    .forecast {
+      padding: 20px;
+      gap: 16px;
+    }
+    .pcts {
+      font-size: 28px;
+    }
+    .bar {
+      height: 12px;
+    }
+    .stake {
+      --delta-size: 16px;
+    }
+    .who {
+      font-size: 14px;
+    }
+    .controls {
+      margin-top: auto;
+    }
   }
 </style>

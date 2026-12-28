@@ -1,5 +1,6 @@
 <!-- partidos de la temporada (pestaña), de dobles o de individual: la temporada con su progreso o su podio, y cada
-     partido (MatchCard) con sus jugadores enlazados y lo que movió el elo -->
+     partido (MatchCard) con sus jugadores enlazados y lo que movió el elo. en escritorio van en rejilla, bajo el título
+     de su día (juan, 28/12) -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { replaceState } from '$app/navigation';
@@ -7,18 +8,21 @@
   import { FORMAT, FORMATS, parseSeason, type Format, type MatchDto } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
   import MatchCard from '$lib/components/MatchCard.svelte';
+  import PageHead from '$lib/components/PageHead.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import Toast from '$lib/components/Toast.svelte';
   import Fab from '$lib/components/Fab.svelte';
   import SeasonPicker from '$lib/components/SeasonPicker.svelte';
   import {
     daysLeft,
+    dayLabel,
     dayMonth,
     formatLabel,
     nextSeasonStart,
     seasonEnd,
     seasonLabel,
     signedDelta,
+    startOfDay,
   } from '$lib/format';
   import { getLocale } from '$lib/paraglide/runtime';
   import { setSearchParams } from '$lib/url-params';
@@ -34,6 +38,17 @@
     const start = new Date(parsed.year, parsed.firstMonth - 1, 1).getTime();
     const end = nextSeasonStart(data.season).getTime();
     return Math.min(PERCENT_DONE, Math.max(0, ((Date.now() - start) / (end - start)) * PERCENT_DONE));
+  });
+  // los partidos llegan del último al primero: cada día natural, seguido
+  const days = $derived.by(() => {
+    const groups: { day: number; matches: MatchDto[] }[] = [];
+    data.matches.forEach((match) => {
+      const day = startOfDay(match.playedAt);
+      const last = groups.at(-1);
+      if (last?.day === day) last.matches.push(match);
+      else groups.push({ day, matches: [match] });
+    });
+    return groups;
   });
   const podiums = $derived(FORMATS.map((f) => ({ format: f, rows: season.podium[f] })).filter((p) => p.rows.length));
 
@@ -68,15 +83,19 @@
 </AppBar>
 
 <main class="page">
-  <Segmented
-    label={m.format_label()}
-    value={data.format}
-    onchange={(format: Format) => setSearchParams({ format })}
-    options={[
-      { value: FORMAT.doubles, label: m.format_doubles() },
-      { value: FORMAT.singles, label: m.format_singles() },
-    ]}
-  />
+  <PageHead title={m.nav_matches()}>
+    {#snippet actions()}
+      <Segmented
+        label={m.format_label()}
+        value={data.format}
+        onchange={(format: Format) => setSearchParams({ format })}
+        options={[
+          { value: FORMAT.doubles, label: m.format_doubles() },
+          { value: FORMAT.singles, label: m.format_singles() },
+        ]}
+      />
+    {/snippet}
+  </PageHead>
 
   <div class="season card-navy">
     {#if season.current}
@@ -108,11 +127,20 @@
   {#if data.matches.length === 0}
     <p class="empty">{m.matches_empty({ format: formatLabel(data.format).toLocaleLowerCase(getLocale()) })}</p>
   {:else}
-    <ul class="matches">
-      {#each data.matches as match (match.id)}
-        <li><MatchCard {match} highlighted={match.id === savedId} /></li>
+    <div class="days">
+      {#each days as { day, matches } (day)}
+        <section class="day">
+          <h2 class="day-title desktop-only">
+            {dayLabel(day)} <span class="day-count">· {m.rank_day_matches({ count: matches.length })}</span>
+          </h2>
+          <ul class="matches">
+            {#each matches as match (match.id)}
+              <li><MatchCard {match} highlighted={match.id === savedId} grouped /></li>
+            {/each}
+          </ul>
+        </section>
       {/each}
-    </ul>
+    </div>
   {/if}
 </main>
 
@@ -169,6 +197,11 @@
     text-align: center;
     color: var(--ink-soft);
   }
+  .days {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
   .matches {
     list-style: none;
     margin: 0;
@@ -176,5 +209,37 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+  /* en el móvil, un día tras otro con el mismo hueco: los días no se ven */
+  .day {
+    display: contents;
+  }
+  @media (min-width: 1024px) {
+    .days {
+      gap: 24px;
+    }
+    .day {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .day-title {
+      font-size: 16px;
+    }
+    .day-title::first-letter {
+      text-transform: uppercase;
+    }
+    .day-count {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+    .matches {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
   }
 </style>

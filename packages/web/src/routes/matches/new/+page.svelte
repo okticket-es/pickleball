@@ -1,5 +1,6 @@
 <!-- registrar o corregir un partido (cuelga de partidos): jugadores por hueco, un resultado a 7 validado con las reglas compartidas y la
-     vista previa del elo (lo esperado frente a lo que cuenta el resultado) -->
+     vista previa del elo (lo esperado frente a lo que cuenta el resultado). en escritorio, el formulario a la izquierda y
+     la vista previa con guardar al lado, siempre a la vista -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import {
@@ -14,6 +15,7 @@
   import AppBar from '$lib/components/AppBar.svelte';
   import EloBreakdown, { type BreakdownSide } from '$lib/components/EloBreakdown.svelte';
   import Icon from '$lib/components/Icon.svelte';
+  import PageHead from '$lib/components/PageHead.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import TeamPicker from '$lib/components/TeamPicker.svelte';
   import { api, ApiError } from '$lib/api';
@@ -134,7 +136,10 @@
 <AppBar title={data.editing ? m.edit_match_title() : m.new_match_title()} back={parent} />
 
 <form class="page" onsubmit={save}>
+  <PageHead title={data.editing ? m.edit_match_title() : m.new_match_title()} back={parent} />
 
+  <div class="split">
+  <div class="stack main">
   <Segmented
     label={m.format_label()}
     value={format}
@@ -174,7 +179,9 @@
       {#if dateRule}<p class="error" role="alert">{ERRORS[dateRule]?.()}</p>{/if}
     </details>
   </div>
+  </div>
 
+  <div class="stack side">
   {#if preview}
     <div class="preview card-navy" aria-live="polite">
       <EloBreakdown dark {...preview} />
@@ -188,6 +195,8 @@
     {#if data.editing}
       <button type="button" class="delete" onclick={remove}>{m.delete_match()}</button>
     {/if}
+  </div>
+  </div>
   </div>
 </form>
 
@@ -275,6 +284,19 @@
   .save:disabled {
     background: var(--line-strong);
     color: var(--ink-soft);
+  }
+  @media (min-width: 1024px) {
+    .main > :global(.segmented) {
+      align-self: flex-start;
+      width: 260px;
+    }
+    .side {
+      position: sticky;
+      top: calc(var(--safe-top) + var(--appbar-h) + 24px);
+    }
+    .preview {
+      padding: 18px 20px;
+    }
   }
   .delete {
     height: var(--touch);

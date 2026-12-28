@@ -1,4 +1,4 @@
-<!-- aviso breve sobre la barra inferior (partido guardado): se anuncia a los lectores de pantalla y se va solo. con una
+<!-- aviso breve sobre la barra inferior (partido guardado; en escritorio, abajo a la derecha): se anuncia a los lectores de pantalla y se va solo. con una
      acción (la revancha) dura más, para que dé tiempo a tocarla -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -37,6 +37,15 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+  }
+  @media (min-width: 1024px) {
+    .toast {
+      left: auto;
+      right: var(--gutter);
+      bottom: var(--gutter);
+      width: 360px;
+      transform: none;
+    }
   }
   .action {
     align-self: flex-end;

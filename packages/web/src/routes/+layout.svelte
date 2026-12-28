@@ -1,5 +1,5 @@
-<!-- marco de la app: fuentes, tokens y la barra inferior en todas las pantallas salvo la de entrada. cada pantalla
-     pone su cabecera (AppBar) y su cuerpo (.page) -->
+<!-- marco de la app: fuentes, tokens y la barra inferior en todas las pantallas salvo la de entrada (en escritorio, las
+     pestañas van en la cabecera). cada pantalla pone su cabecera (AppBar) y su cuerpo (.page) -->
 <script lang="ts">
   import '@fontsource-variable/dm-sans';
   import '@fontsource-variable/open-sans';
@@ -29,5 +29,14 @@
   }
   .tabs {
     padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 96px);
+  }
+  /* en escritorio, sin barra inferior ni botón flotante: la página ocupa todo el ancho y su cuerpo se centra */
+  @media (min-width: 1024px) {
+    .shell {
+      max-width: none;
+    }
+    .tabs {
+      padding-bottom: 0;
+    }
   }
 </style>

@@ -1,5 +1,6 @@
 <!-- clasificación de la temporada (pestaña): podio, el resto por elo con su cambio de la semana, su evolución partido
-     a partido y registrar partido -->
+     a partido y registrar partido. en escritorio, podio y tabla a la izquierda (con balance y victorias en columnas) y la
+     evolución al lado -->
 <script lang="ts">
   import { FORMAT, type Format, type StandingRow } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
@@ -7,6 +8,7 @@
   import Delta from '$lib/components/Delta.svelte';
   import Fab from '$lib/components/Fab.svelte';
   import Icon from '$lib/components/Icon.svelte';
+  import PageHead from '$lib/components/PageHead.svelte';
   import RankChart from '$lib/components/RankChart.svelte';
   import SeasonPicker from '$lib/components/SeasonPicker.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
@@ -44,17 +46,33 @@
   {#snippet actions()}<SeasonPicker seasons={data.seasons} value={standings.season} />{/snippet}
 </AppBar>
 
-<main class="page">
-  <Segmented
-    label={m.format_label()}
-    value={standings.format}
-    onchange={(format: Format) => setSearchParams({ format })}
-    options={[
-      { value: FORMAT.doubles, label: m.format_doubles() },
-      { value: FORMAT.singles, label: m.format_singles() },
-    ]}
-  />
+{#snippet meta()}
+  <span>
+    {current
+      ? m.standings_meta({ date: dayMonth(seasonEnd(standings.season)), count: standings.matchCount })
+      : m.standings_meta_closed({ count: standings.matchCount })}
+  </span>
+  <span class="desktop-only" aria-hidden="true">{' · '}</span>
+  <a href="/elo" class="elo-link">{m.elo_how()}</a>
+{/snippet}
 
+<main class="page">
+  <PageHead title={m.nav_standings()} {meta}>
+    {#snippet actions()}
+      <Segmented
+        label={m.format_label()}
+        value={standings.format}
+        onchange={(format: Format) => setSearchParams({ format })}
+        options={[
+          { value: FORMAT.doubles, label: m.format_doubles() },
+          { value: FORMAT.singles, label: m.format_singles() },
+        ]}
+      />
+    {/snippet}
+  </PageHead>
+
+  <div class="split">
+  <div class="stack">
   {#if podium.length}
     <ol class="podium card-navy">
       {#each podium as { row, look } (row.player.id)}
@@ -68,6 +86,7 @@
               <span class="num podium-elo">{row.rating}</span>
               {#if row.todayDelta !== null}<Delta value={row.todayDelta} dark />{/if}
             </span>
+            <span class="podium-record desktop-only">{row.wins}–{row.losses} · {winRate(row.wins, row.losses)}</span>
             <span class="block num" class:first={look.first} style:height="{look.block}px">{row.rank}</span>
           </a>
         </li>
@@ -75,14 +94,7 @@
     </ol>
   {/if}
 
-  <p class="meta">
-    <span>
-      {current
-        ? m.standings_meta({ date: dayMonth(seasonEnd(standings.season)), count: standings.matchCount })
-        : m.standings_meta_closed({ count: standings.matchCount })}
-    </span>
-    <a href="/elo">{m.elo_how()}</a>
-  </p>
+  <p class="meta mobile-only">{@render meta()}</p>
 
   {#if standings.rows.length === 0}
     <div class="empty card">
@@ -91,6 +103,13 @@
     </div>
   {:else}
     <ol class="rows">
+      <!-- los nombres de las columnas, solo en escritorio: cada fila ya se lee entera -->
+      {#if rest.length}
+        <li class="cols desktop-only" aria-hidden="true">
+          <span>#</span><span class="cols-player">{m.col_player()}</span><span>{m.tile_record()}</span>
+          <span>{m.col_wins()}</span><span>{m.col_today()}</span><span>{m.tile_elo()}</span>
+        </li>
+      {/if}
       {#each rest as row (row.player.id)}
         <li>
           <a class="row card" class:me={row.player.id === data.me?.id} href={profileHref(row.player.id)}>
@@ -98,21 +117,27 @@
             <Avatar player={row.player} />
             <span class="who">
               <span class="row-name">{row.player.shortName}</span>
-              <span class="record">{row.wins}–{row.losses} · {winRate(row.wins, row.losses)}</span>
+              <span class="record"
+                ><span>{row.wins}–{row.losses}</span><span class="mobile-only">{' · '}</span><span class="rate"
+                  >{winRate(row.wins, row.losses)}</span
+                ></span
+              >
             </span>
             <span class="score">
               <span class="num row-elo">{row.rating}</span>
-              {#if row.todayDelta !== null}<Delta value={row.todayDelta} />{/if}
+              {#if row.todayDelta !== null}<Delta value={row.todayDelta} />{:else}<span class="no-delta desktop-only">—</span>{/if}
             </span>
           </a>
         </li>
       {/each}
     </ol>
   {/if}
+  </div>
 
   {#if data.timeline.steps.length >= MIN_TIMELINE_STEPS}
     <RankChart timeline={data.timeline} me={data.me?.id ?? null} />
   {/if}
+  </div>
 </main>
 
 <Fab />
@@ -171,7 +196,7 @@
     font-size: 12px;
     color: var(--ink-soft);
   }
-  .meta a {
+  .elo-link {
     font-weight: 700;
     color: var(--green-ink);
     white-space: nowrap;
@@ -221,6 +246,97 @@
   }
   .row-elo {
     font-size: 17px;
+  }
+  .podium-record {
+    font-size: 12px;
+    color: var(--on-dark-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  /* en escritorio la lista es una tabla: una tarjeta, una fila por jugador y una columna por dato */
+  @media (min-width: 1024px) {
+    .podium {
+      padding: 24px 24px 0;
+      gap: 16px;
+    }
+    .podium-name {
+      font-size: 15px;
+    }
+    .podium-elo {
+      font-size: 24px;
+    }
+    .rows {
+      gap: 0;
+      border-radius: var(--radius-m);
+      background: var(--paper);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+    .cols,
+    .row {
+      display: grid;
+      grid-template-columns: 28px 36px minmax(0, 1fr) repeat(4, 64px);
+      column-gap: 12px;
+      align-items: center;
+      padding: 10px 20px;
+    }
+    .cols {
+      padding-block: 12px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      text-align: right;
+    }
+    .cols-player {
+      grid-column: span 2;
+      text-align: left;
+    }
+    .row {
+      border-radius: 0;
+      box-shadow: none;
+      border-top: 1px solid var(--line);
+    }
+    .row:hover {
+      background: var(--mist);
+    }
+    .row.me:hover {
+      background: var(--green-wash);
+    }
+    .who,
+    .record,
+    .score {
+      display: contents;
+    }
+    .row-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .record > *,
+    .row-elo,
+    .score :global(.delta),
+    .no-delta {
+      justify-self: end;
+    }
+    .record {
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .rate {
+      color: var(--ink-soft);
+    }
+    /* hoy antes que el elo, como en las columnas */
+    .score :global(.delta),
+    .no-delta {
+      order: 1;
+      --delta-size: 13px;
+    }
+    .no-delta {
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+    .row-elo {
+      order: 2;
+    }
   }
   .empty {
     padding: 24px 16px;
