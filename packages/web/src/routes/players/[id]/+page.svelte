@@ -1,11 +1,12 @@
 <!-- perfil de temporada: el propio es una pestaña; el de otro cuelga de la clasificación (volver). elo (con lo que le
      han costado las ausencias), balance y racha, la curva de elo, cara a cara, compañeros y sus partidos, con los días
      sin jugar que le costaron elo entre ellos. en escritorio, cifras, curva y partidos a la izquierda y cara a cara y
-     compañeros al lado -->
+     compañeros al lado; los partidos y los días sin jugar, bajo el título de su día (juan, 28/12) -->
 <script lang="ts">
   import { FORMAT, type Format } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
+  import DayGroup from '$lib/components/DayGroup.svelte';
   import Delta from '$lib/components/Delta.svelte';
   import EloChart from '$lib/components/EloChart.svelte';
   import MatchCard from '$lib/components/MatchCard.svelte';
@@ -13,6 +14,7 @@
   import SeasonPicker from '$lib/components/SeasonPicker.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
   import { api } from '$lib/api';
+  import { groupByDay } from '$lib/day-groups';
   import { dayLabel, formatLabel, relativeDay, signedDelta, winRate } from '$lib/format';
   import { setSearchParams } from '$lib/url-params';
   import { getLocale } from '$lib/paraglide/runtime';
@@ -42,6 +44,12 @@
     [...data.matches.map((match) => ({ at: match.playedAt, match })), ...absences.map((absence) => ({ at: absence.at, absence }))].sort(
       (a, b) => b.at - a.at,
     ),
+  );
+  const days = $derived(
+    groupByDay(timeline, (item) => item.at).map((group) => ({
+      ...group,
+      matches: group.items.filter((item) => 'match' in item).length,
+    })),
   );
 
   const setFormat = (format: Format) => setSearchParams({ format });
@@ -158,15 +166,25 @@
 
   <section class="matches" aria-labelledby="player-matches">
     <h2 id="player-matches" class="section-title">{m.profile_matches_title()}</h2>
-    {#each timeline as item ('match' in item ? `match-${item.match.id}` : `absence-${item.at}`)}
-      {#if 'match' in item}
-        <MatchCard match={item.match} focus={p.player.id} />
-      {:else}
-        <div class="card absence">
-          <span><span class="soft">{dayLabel(item.at)}</span> · <strong>{m.elo_point_absence()}</strong></span>
-          <Delta value={item.absence.delta} />
-        </div>
-      {/if}
+    {#each days as { day, items, matches } (day)}
+      <DayGroup {day} {matches} heading="h3">
+        {#each items as item ('match' in item ? `match-${item.match.id}` : `absence-${item.at}`)}
+          <li>
+            {#if 'match' in item}
+              <MatchCard match={item.match} focus={p.player.id} grouped />
+            {:else}
+              <div class="card absence">
+                <span
+                  ><span class="mobile-only"><span class="soft">{dayLabel(item.at)}</span>{' · '}</span><strong
+                    >{m.elo_point_absence()}</strong
+                  ></span
+                >
+                <Delta value={item.absence.delta} />
+              </div>
+            {/if}
+          </li>
+        {/each}
+      </DayGroup>
     {:else}
       <p class="empty">{m.profile_unranked({ format: formatName })}</p>
     {/each}
@@ -343,14 +361,7 @@
     }
     .matches {
       grid-area: matches;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 12px;
-      align-items: start;
-    }
-    .matches > .section-title,
-    .matches > .empty {
-      grid-column: 1 / -1;
+      gap: 20px;
     }
   }
   .logout {
