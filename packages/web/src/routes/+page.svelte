@@ -1,11 +1,12 @@
 <!-- clasificación de la temporada (pestaña): podio, el resto por elo con su cambio de la semana, su evolución partido
      a partido, el paso a los récords y registrar partido. en escritorio, podio y tabla a la izquierda (con balance y
-     victorias en columnas) y el elo movido el último día de juego, la
-     evolución y los récords al lado -->
+     victorias en columnas) y la evolución (con el elo movido cada
+     día) y los récords al lado -->
 <script lang="ts">
   import { FORMAT, type Format, type StandingRow } from '@pickleball/contracts';
   import AppBar from '$lib/components/AppBar.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
+  import DayDetail from '$lib/components/DayDetail.svelte';
   import Delta from '$lib/components/Delta.svelte';
   import Fab from '$lib/components/Fab.svelte';
   import Icon from '$lib/components/Icon.svelte';
@@ -13,7 +14,7 @@
   import RankChart from '$lib/components/RankChart.svelte';
   import SeasonPicker from '$lib/components/SeasonPicker.svelte';
   import Segmented from '$lib/components/Segmented.svelte';
-  import { dayLabel, dayMonth, seasonEnd, winRate } from '$lib/format';
+  import { dayMonth, seasonEnd, winRate } from '$lib/format';
   import { setSearchParams } from '$lib/url-params';
   import * as m from '$lib/paraglide/messages';
 
@@ -37,8 +38,8 @@
       return row ? [{ row, look: PODIUM_LOOK[i]! }] : [];
     }),
   );
-  // hoy o, si hoy no se ha jugado, el último día con partidos
-  const lastDay = $derived(data.timeline.steps.at(-1));
+  // el primer día de la temporada aún no hay gráfica: su línea va sola
+  const firstDay = $derived(data.timeline.steps[0]);
   const rest = $derived(standings.rows.slice(PODIUM_LOOK.length));
   const profileHref = (id: number) => `/players/${id}?season=${standings.season}&format=${standings.format}`;
 </script>
@@ -138,17 +139,10 @@
   </div>
 
   <div class="stack">
-    {#if lastDay}
-      <div class="card moved">
-        <span class="moved-text">
-          <span class="label">{m.elo_moved()}</span>
-          <span class="moved-day">{dayLabel(lastDay.playedAt)} · {m.rank_day_matches({ count: lastDay.matches })}</span>
-        </span>
-        <span class="num moved-value">{lastDay.eloMoved}</span>
-      </div>
-    {/if}
     {#if data.timeline.steps.length >= MIN_TIMELINE_STEPS}
       <RankChart timeline={data.timeline} me={data.me?.id ?? null} />
+    {:else if firstDay}
+      <div class="card first-day"><DayDetail step={firstDay} /></div>
     {/if}
     {#if standings.matchCount}
       <a class="records-link card" href="/records?season={standings.season}&format={standings.format}">
@@ -273,24 +267,9 @@
     color: var(--on-dark-soft);
     font-variant-numeric: tabular-nums;
   }
-  .moved {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 16px;
-  }
-  .moved-text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .moved-day {
+  .first-day {
+    padding: 12px;
     font-size: 12px;
-    color: var(--ink-soft);
-  }
-  .moved-value {
-    font-size: 22px;
   }
   .records-link {
     display: flex;

@@ -176,7 +176,7 @@
       }
     }
   ],
-  "elo_moved": "Elo movido",
+  "elo_moved": "{value} de elo movido",
   "records_title": "Récords",
   "records_scope": "Periodo",
   "records_season": "Temporada",

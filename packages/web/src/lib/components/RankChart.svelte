@@ -1,11 +1,12 @@
 <!-- evolución de la clasificación en la temporada, por días (juan, 10/12): una línea por jugador con su puesto al acabar
      cada día con partidos, el 1.º arriba. todas en gris salvo la del jugador elegido (quien mira, o el líder si no ha
      jugado), y el nombre de cada uno al final de su línea, en su puesto actual (las filas no se pisan). como la curva de
-     elo: ratón, dedo o flechas eligen un día y la franja de debajo dice cuál y cuántos partidos hubo (los cambios de
-     puesto se leen en las líneas, sin texto: juan, 10/12); sin día elegido, el último. tocar un nombre o las flechas
+     elo: ratón, dedo o flechas eligen un día y la franja de debajo dice cuál, cuántos partidos hubo y el elo que
+     movieron (los cambios de puesto se leen en las líneas, sin texto: juan, 10/12); sin día elegido, el último. tocar un nombre o las flechas
      arriba y abajo cambian de jugador -->
 <script lang="ts">
   import type { RankTimelineDto } from '@pickleball/contracts';
+  import DayDetail from '$lib/components/DayDetail.svelte';
   import { dayLabel, ordinal } from '$lib/format';
   import { StepSlider } from '$lib/step-slider.svelte';
   import * as m from '$lib/paraglide/messages';
@@ -46,15 +47,23 @@
   });
   const focusLine = $derived(geometry.lines.find((l) => l.id === focus)!);
 
-  // el día elegido (o el último) y cuántos partidos hubo
+  // el día elegido (o el último), cuántos partidos hubo y el elo que movieron
   const detail = $derived.by(() => {
     const step = timeline.steps[slider.active ?? last]!;
     const rank = step.ranks[focus];
-    return { day: dayLabel(step.playedAt), matches: m.rank_day_matches({ count: step.matches }), rank };
+    return {
+      step,
+      day: dayLabel(step.playedAt),
+      matches: m.rank_day_matches({ count: step.matches }),
+      moved: m.elo_moved({ value: step.eloMoved }),
+      rank,
+    };
   });
   // quien no ve las líneas oye el puesto del jugador elegido ese día
   const valueText = $derived(
-    [detail.day, detail.matches, detail.rank === undefined ? null : `${nameOf(focus)} ${ordinal(detail.rank)}`].filter(Boolean).join(', '),
+    [detail.day, detail.matches, detail.moved, detail.rank === undefined ? null : `${nameOf(focus)} ${ordinal(detail.rank)}`]
+      .filter(Boolean)
+      .join(', '),
   );
 
   function keys(event: KeyboardEvent) {
@@ -125,7 +134,7 @@
       {/each}
     </svg>
     <div class="detail" data-no-pick>
-      <strong>{detail.day}</strong> · <span class="soft">{detail.matches}</span>
+      <DayDetail step={detail.step} />
     </div>
   </div>
 </div>
@@ -203,11 +212,5 @@
   .detail {
     font-size: 12px;
     line-height: 1.4;
-  }
-  .soft {
-    color: var(--ink-soft);
-  }
-  .detail strong {
-    font-weight: 700;
   }
 </style>
