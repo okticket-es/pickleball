@@ -146,6 +146,11 @@ test('cada partido dice el puesto de antes y de después, y la evolución da la 
   // los dos partidos son de hoy: un solo día, con la tabla tras el último
   const timeline = await json<RankTimelineDto>(call('/api/seasons/timeline?format=singles'));
   assert.deepEqual(timeline.steps.map((s) => [s.matches, s.ranks]), [[2, { 3: 1, 1: 2, 2: 3 }]]);
+  // el elo movido del día es la suma sin signo de los cambios de todos sus partidos
+  const dayMatches = await json<MatchDto[]>(call('/api/matches?format=singles'));
+  const deltas = dayMatches.flatMap((m) => m.sides.flatMap((s) => s.deltas));
+  assert.ok(deltas.some((d) => d < 0));
+  assert.equal(timeline.steps[0]!.eloMoved, deltas.reduce((sum, d) => sum + Math.abs(d), 0));
   const table = await json<StandingsDto>(call('/api/seasons/standings?format=singles'));
   assert.deepEqual(
     table.rows.map((r) => [r.player.id, r.rank]),

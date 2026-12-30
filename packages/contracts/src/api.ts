@@ -65,13 +65,15 @@ export interface MatchDto {
   canEdit: boolean;
 }
 
-/** un día de la evolución de la clasificación: cuántos partidos se jugaron y el puesto de cada jugador al acabar. */
+/** un día de la evolución de la clasificación: cuántos partidos se jugaron, el elo que movieron y el puesto de cada jugador al acabar. */
 export interface RankStep {
   /** el día en hora de madrid, «2026-12-10». */
   day: string;
   /** hora del último partido del día. */
   playedAt: number;
   matches: number;
+  /** elo movido en sus partidos: lo que ganó o perdió cada jugador, sin signo (las ausencias no se juegan). */
+  eloMoved: number;
   /** puesto de cada jugador que ya ha jugado, por id, tras el último partido del día. */
   ranks: Record<number, number>;
 }

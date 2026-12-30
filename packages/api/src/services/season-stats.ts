@@ -21,7 +21,7 @@ import {
 } from '@pickleball/contracts';
 import { listPlayers, toPlayerDto } from '../queries/players.js';
 import { seasonCounts, seasonMatches, type MatchRow } from '../queries/matches.js';
-import { playerDelta, seasonReplay, type SeasonReplay, type TableEntry } from './ratings.js';
+import { playerDelta, seasonReplay, type MatchOutcome, type SeasonReplay, type TableEntry } from './ratings.js';
 import { playerRecords } from './records.js';
 import { PODIUM_SIZE } from '../constants.js';
 
@@ -67,6 +67,10 @@ export function standings(season: string, format: Format, now = Date.now()): Sta
   return { season, format, matchCount: matches.length, rows };
 }
 
+/** cuánto elo movió un partido entre todos: ganancias y pérdidas suman, no se compensan. */
+const eloMoved = (outcome: MatchOutcome): number =>
+  outcome.sides.flatMap((s) => s.deltas).reduce((sum, delta) => sum + Math.abs(delta), 0);
+
 /** la clasificación al acabar cada día con partidos de la temporada (hora de madrid): lo que pinta su evolución. */
 export function rankTimeline(season: string, format: Format): RankTimelineDto {
   const replay = seasonReplay(season, format);
@@ -76,6 +80,7 @@ export function rankTimeline(season: string, format: Format): RankTimelineDto {
     day,
     playedAt: played.at(-1)!.playedAt,
     matches: played.length,
+    eloMoved: played.reduce((sum, m) => sum + eloMoved(replay.outcomes.get(m.id)!), 0),
     ranks: Object.fromEntries(ranksOf(replay.closings.get(day)!, players)),
   }));
   const ids = new Set(replay.matches.flatMap((m) => [...m.side1, ...m.side2]));

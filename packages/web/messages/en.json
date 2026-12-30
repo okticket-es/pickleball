@@ -176,6 +176,7 @@
       }
     }
   ],
+  "elo_moved": "Elo moved",
   "records_title": "Records",
   "records_scope": "Period",
   "records_season": "Season",
